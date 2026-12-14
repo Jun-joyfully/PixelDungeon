@@ -1,0 +1,131 @@
+# PixelDungeon Full 변경 내역 (CHANGELOG)
+
+> 새 버전은 **맨 위에** 추가합니다. 각 버전은 아래 분류를 사용합니다.
+> `그래픽` · `구조` · `기능` · `버그 수정` · `밸런스` · `사운드` · `안정성`
+>
+> 항목마다 **바뀐 파일과 위치**, **변경 전 → 변경 후**, **이유**, **영향 받는 부분**을 적습니다.
+
+<!--
+## 새 버전 템플릿 (복사해서 맨 위에 붙여넣기)
+
+## v0.0.0 — YYYY-MM-DD
+
+### [분류] 한 줄 요약
+- **파일:** `src/engine/파일.js` → `함수이름()` (또는 `src/ui/파일.jsx` → `컴포넌트`)
+- **변경 전:** …
+- **변경 후:** …
+- **이유:** …
+- **영향 받는 부분:** …
+-->
+
+---
+
+## v0.2.0 — 2026-12-14
+
+### [그래픽] 무기 오라 4종을 칼날을 따라가는 픽셀 이펙트로 교체
+- **파일:** `src/engine/core.js` → 새 상수 `HERO_BLADE`, `AURA_FX`, `COSTUME_FX_FPS`, 새 함수 `hash01()`, `drawWeaponAura()`, `hasCostumeFx()` ("주인공: 제공된 스프라이트 시트…" 주석 바로 위)
+- **변경 전:** 오라 종류와 상관없이 색만 다른 점 몇 개를 고정 위치에 찍음
+- **변경 후:** 칼날 선분을 따라 종류별로 다른 픽셀 이펙트를 그림
+  - 🔥 화염: 칼날에서 불씨가 피어오르며 노랑 → 빨강 → 검붉은색으로 식음
+  - ❄️ 빙결: 칼 주위를 도는 서리 + 아래로 떨어지는 눈
+  - ✨ 성광: 칼날 위에서 반짝이는 십자 별빛
+  - 🌌 공허: 칼 중심으로 빨려드는 보라색 소용돌이
+  - 칼날 테두리 1px 빛이 천천히 깜빡임
+- **칼날 위치표 `HERO_BLADE`:** `public/assets/hero_atlas.png`의 칼날(밝은 회색 덩어리)을 프로그램으로 찾아 만든 표. 9동작 × 8프레임마다 `[x1, y1, x2, y2]`(칸 128 좌표)
+- **이유:** 상점 설명과 달리 오라 4종이 거의 구분되지 않았음
+- **영향 받는 부분:** 영웅이 나오는 모든 곳(마을, 전투, 캐릭터 창, 상점 미리보기). 영웅 아틀라스를 바꾸면 `HERO_BLADE`도 다시 만들어야 함
+
+### [그래픽] 발밑 마법진 3종을 픽셀 그림으로 교체
+- **파일:** `public/assets/fx/circle_rune.png`, `circle_flame.png`, `circle_cosmos.png` (새 파일)
+  - PixelLab(Pixen, 탑다운 64×64)으로 그린 마법진을 32방향으로 미리 돌리고 위아래로 눌러(원근) 만든 가로 스트립. 칸 64×20, 32프레임
+  - 🌀 고대 룬 결계진: 청록 이중 고리 + 룬 문자 + 사각 봉인
+  - 🔥 연옥 화염 연성진: 붉은 이중 고리 + 육망성 + 불꽃
+  - 🪐 시공간 차원진: 보라·남색 은하 소용돌이 + 분홍 테두리와 별
+- **파일:** `src/engine/core.js` → 새 상수 `CIRCLE_FX`, `CIRCLE_CELL`, `CIRCLE_FRAMES`, 새 함수 `circleImg()`, `drawFootCircle()` (`COSTUME_FX_FPS` 바로 아래)
+  - 이미지는 처음 쓸 때 불러오고, 다 불러오면 모든 영웅 뷰를 다시 그림
+  - 회전 주기: 룬 10초, 화염 6초(반대 방향), 차원 8초. 같은 프레임을 `lighter`로 한 번 더 겹쳐 빛이 숨쉬듯 깜빡임
+- **파일:** `src/engine/core.js` → `HeroView.draw()`의 "발밑 마법진" 블록
+- **변경 전:**
+  ```js
+  // 색만 다른 원 + 회전하는 사각형을 선으로 그림
+  const col = c.circle === 'circle_rune' ? '#4deeea' : ...;
+  this.ctx.translate(w / 2, h - 8); this.ctx.scale(1, 0.35);
+  this.ctx.arc(0, 0, 24, 0, Math.PI * 2); this.ctx.stroke();
+  this.ctx.rotate(angle); this.ctx.strokeRect(-16, -16, 32, 32);
+  ```
+- **변경 후:**
+  ```js
+  // 픽셀 마법진 스트립을 시간에 맞춰 돌려 발밑에 깔고, 영웅은 그 위에 그림 (칸 128 → 2배 크기)
+  drawFootCircle(this.ctx, c.circle, w / 2, h - 4, h, Date.now() / 1000, h / 64);
+  ```
+- **이유:** 설명(룬이 회전 / 불꽃 기하학 / 은하 소용돌이)과 달리 세 마법진이 색만 다른 원+사각형이었음. 회전은 AI 애니메이션 대신 같은 그림을 정확히 돌려 흔들림 없이 만듦
+- **영향 받는 부분:** 영웅이 나오는 모든 곳
+
+### [기능] 오라·마법진이 영웅 동작과 따로 움직이도록 갱신
+- **파일:** `src/engine/core.js` → `HeroView` 생성자(`costume`, `fxT` 추가), 새 메서드 `costumes()`, `step()` 끝부분
+- **변경 전:** 동작 프레임이 바뀔 때만 다시 그려서, 오라·마법진도 동작 속도에 묶여 있었음
+- **변경 후:** 오라나 마법진을 장착하면 동작 프레임이 그대로여도 초당 12번(`COSTUME_FX_FPS`) 다시 그림. `costumes()`는 미리보기용 `this.costume`이 있으면 그것을, 없으면 장착 중인 코스튬(`S.hero.costumes`)을 돌려줌
+- **영향 받는 부분:** 오라·마법진을 장착하지 않으면 예전과 똑같이 동작
+
+### [기능] 코스튬 상점 카드에 움직이는 미리보기 추가
+- **파일:** `src/engine/core.js` → 새 함수 `mountCostumePreview(cv, costume)` (`requestAnimationFrame(heroTick)` 아래), export 목록에 `HERO_BLADE`, `AURA_FX`, `drawWeaponAura`, `mountCostumePreview` 추가
+- **파일:** `src/ui/modals/CostumesModal.jsx` → `CostumesModal` 카드 맨 위에 `<canvas className="costume-prev" ref={cv => mountCostumePreview(cv, pv)} />`
+  - `pv`: 보고 있는 탭의 항목만 바꾸고 나머지는 장착 중인 코스튬 (예: 오라 탭이면 현재 스킨 + 그 오라)
+- **파일:** `src/styles.css` → `.costume-prev` (96×96, 픽셀 그대로, 발밑 은은한 원형 배경)
+- **변경 전:** 카드에 글만 있어서 사기 전에 모습을 볼 수 없었음
+- **변경 후:** 카드마다 그 코스튬을 입은 영웅이 움직이며 표시됨. 화면에서 빠진 미리보기 캔버스는 다음 호출 때 `heroViews`에서 정리
+- **영향 받는 부분:** 저장 데이터(`S`)는 바꾸지 않음
+
+### 참고
+- 작업 환경에 `node_modules`가 없어 빌드를 못 하고 `dist/assets/index-C4YZQso9.js`, `index-DQ8zGg8R.css`를 직접 고쳐 확인했음. `src`에 같은 내용이 있으므로 `npm run build`를 하면 정상 빌드 결과로 바뀜
+- 웹판(PixelDungeon_simple)에도 같은 내용 적용 (그쪽 CHANGELOG v10.6, v10.7)
+
+---
+
+## v0.1.0 — 첫 Full 버전 (2026-12-14 기록)
+
+[PixelDungeon_simple](https://github.com/Jun-joyfully/PixelDungeon_simple)을 React 19 + Vite로 옮긴 첫 버전입니다.
+게임 규칙, 수치, 화면 구성은 원본과 같고, 원본과 같은 localStorage 키를 써서 세이브도 그대로 이어집니다.
+
+### 구조
+- 원본의 DOM 조작 코드를 React 컴포넌트로 다시 작성
+  - 화면: `src/ui/Scenes.jsx` (타이틀 · 마을 · 전투 · 대장간 · 캐릭터)
+  - 모달: `src/ui/modals/` (각 파일의 `modals` 묶음을 `src/ui/ModalHost.jsx`가 합침)
+- 원본 `game.js`를 역할별 엔진 파일로 분리
+  - `src/engine/core.js`: 데이터, 세이브(`S`), 공식, 픽셀 아트, 영웅 애니메이션, 이펙트
+  - `src/engine/store.js`: 화면 상태(`UI`)와 React 구독. 상태를 바꾼 뒤 `refresh()`를 부르면 필요한 부분만 다시 그림
+  - `src/engine/battle.js`: 전투 진행 (턴, 자동 전투, 스킵, 레이드, 결과)
+  - `src/engine/actions.js`: 대장간, 상자, 훈련, 스킬 장착 등 화면 공용 행동
+  - `src/engine/pd.js`: 모드 API `window.PD` (원본과 같은 인터페이스)
+- 빌드된 게임용 로컬 서버 `public/server.cjs`와 실행 파일 `public/게임실행.cmd` 추가 (npm 패키지 없이 Node만으로 동작)
+- `src/`의 모든 JS/JSX에 한국어 설명 주석 추가 (`src/vendor/` 제외)
+
+### 그래픽
+- 영웅 스프라이트를 PixelLab으로 만든 아틀라스로 교체
+  - `public/assets/hero_atlas.png/.json`: 9동작(idle, walk, run, attack, guard, hit, death, skill, drink) × 8프레임, 칸 128×128
+  - 원본: `artwork/hero/hooded-adventurer/`
+  - 물약을 마시면 `drink` 동작 재생
+- 몬스터 스프라이트 아틀라스 추가 (`public/assets/monsters/<id>.png/.json`, 동작마다 1줄)
+  - 일반 몬스터: 고블린, 스켈레톤, 박쥐, 슬라임, 트롤, 리치, 골렘
+  - 10층 보스: 데스나이트(`deathknight`), 발록(`balrog`), 고대 드래곤은 흑룡(`dragon`)으로 그림 — `core.js`의 `BOSS_MONSTERS` 6번째 값
+  - 차원 레이드 보스: 히드라(`hydra`), 대천사(`archangel`), 공허 드래곤(`void_dragon`) — `RAID_BOSSES`의 `id`
+  - 공격·피격·사망 동작 재생, 보스는 3턴마다 `breath`(특수 공격) 동작 재생
+  - 등록되지 않은 몬스터·보스는 예전 픽셀 그림을 그대로 사용
+  - 원본: `artwork/monsters/<id>/`
+- 마법진 이펙트 이미지 추가: `public/assets/fx/` (`circle_cosmos`, `circle_flame`, `circle_rune`)
+- 아틀라스 빌드·검증 스크립트: `scripts/build-sprites.js`, `scripts/verify-hero.js`
+  - 주의: `scripts/build-hero.js`는 예전 영웅(`artwork/hero/hero.unified-source.png`)으로 아틀라스를 덮어씀
+
+### 버그 수정
+- 전투 입장 시 달리기 애니메이션(24fps × 8프레임)과 이동 칸 수를 맞춰 미끄러지듯 보이던 문제 수정
+
+### 사운드
+- ZzFX(v1.4.0) 효과음 추가: `src/engine/sfx.js`
+  - 전투 입장 발소리
+  - 강화 망치질(모루 금속음 + 타격음)
+  - 기본 공격·치명타(칼 베는 소리), 스킬 시전 소리
+  - 고음을 잘라 귀가 덜 아프게 조정
+
+### 안정성
+- 예전 외형 꾸미기 데이터는 불러올 때 자동으로 정리, 장비·골드·코스튬은 그대로 유지
+- `index.html`을 `file://`로 직접 열면 아틀라스·모드를 못 불러오므로 로컬 서버로 실행하도록 안내

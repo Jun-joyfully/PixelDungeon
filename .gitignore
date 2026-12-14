@@ -1,0 +1,14 @@
+node_modules
+dist
+
+# 웹 실행에 필요 없는 것 (로컬에는 남아 있음)
+artwork/
+Claude outputs/
+public/server.cjs
+public/게임실행.cmd
+
+# 로컬 설정 · 시스템 파일
+.claude/
+*.log
+.DS_Store
+Thumbs.db
