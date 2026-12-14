@@ -2,17 +2,26 @@
 
 [PixelDungeon_simple](https://github.com/Jun-joyfully/PixelDungeon_simple)을 React 19 + Vite로 옮긴 버전입니다. 게임 규칙, 수치, 화면 구성은 원본과 같고, 세이브도 원본 그대로 이어서 할 수 있습니다.
 
-## 바로 실행하기 (빌드 없이)
+## ▶ 바로 플레이
 
-`dist/` 폴더에 빌드된 게임이 들어 있습니다. [Node.js](https://nodejs.org/)만 설치돼 있으면 됩니다.
+**https://jun-joyfully.github.io/PixelDungeon/**
 
-1. `dist/게임실행.cmd` 를 더블클릭
-2. 브라우저가 자동으로 `http://127.0.0.1:4173/` 을 엽니다
-3. 끝낼 때는 검은 창을 닫거나 `Ctrl+C`
+설치 없이 브라우저에서 바로 실행됩니다. 세이브는 브라우저(localStorage)에 저장되므로 기기·브라우저마다 따로입니다.
 
-> `index.html` 을 파일로 직접 열면(`file://`) 브라우저 보안 정책 때문에 아틀라스·모드를 못 불러옵니다. 꼭 서버로 여세요.
+## 배포 (GitHub Pages 자동 배포)
 
-## 개발 환경
+`main` 브랜치에 push 하면 GitHub Actions([.github/workflows/deploy.yml](.github/workflows/deploy.yml))가 자동으로
+
+1. `npm ci` → `npm run build` 로 `dist/` 를 만들고
+2. GitHub Pages 에 올립니다 (약 1분).
+
+내 PC 에 Node.js 가 없어도 push 만 하면 됩니다. 진행 상황은 저장소의 **Actions** 탭 → **Deploy to GitHub Pages** 에서 확인하고, 같은 화면의 **Run workflow** 로 수동 재배포도 할 수 있습니다.
+
+> 처음 한 번만: 저장소 **Settings → Pages → Source** 를 **GitHub Actions** 로 설정해야 합니다.
+
+## 로컬에서 실행
+
+**Node.js 가 있을 때 (개발용)**
 
 ```bash
 npm install
@@ -20,6 +29,14 @@ npm run dev      # 개발 서버 (코드 고치면 바로 반영)
 npm run build    # dist/ 에 배포용 파일 생성 (base: './' 라 하위 경로에서도 열림)
 npm run preview  # 빌드 결과 미리보기
 ```
+
+**빌드된 `dist/` 만 열 때**
+
+- Node.js: `dist/게임실행.cmd` 더블클릭 → `http://127.0.0.1:4173/`
+- Python: `py -m http.server 4173 --directory dist` → `http://127.0.0.1:4173/`
+
+> `index.html` 을 파일로 직접 열면(`file://`) 브라우저 보안 정책 때문에 아틀라스·모드를 못 불러옵니다. 꼭 서버로 여세요.
+> `dist/` 는 저장소에 올라가지 않습니다 (`.gitignore`). 로컬에서 `npm run build` 로 만들어야 합니다.
 
 ## 원본과 달라진 점
 
@@ -45,9 +62,10 @@ npm run preview  # 빌드 결과 미리보기
 | `src/ui/modals/` | 모달 (각 파일의 `modals` 묶음을 `ModalHost.jsx` 가 합침) |
 | `src/vendor/pixelfx.js` | 픽셀 이펙트 라이브러리 (빌드된 번들, 수정하지 않음) |
 | `public/mods/` | 모드. `mods.js` 의 `PD.loadMods([...])` 목록에 폴더 이름을 넣으면 `mods/<id>/main.js` 를 불러옴 |
-| `public/server.cjs` | 빌드된 게임용 로컬 서버 (npm 패키지 없이 Node 만으로 동작) |
-| `artwork/hero/` | 영웅 스프라이트 원본 (`hero.unified-source.png`, 8×8 칸) |
+| `public/server.cjs` | 빌드된 게임용 로컬 서버 (npm 패키지 없이 Node 만으로 동작, 저장소에는 미포함) |
+| `artwork/` | 스프라이트 원본 (저장소에는 미포함, 로컬 전용) |
 | `scripts/` | 아틀라스 빌드·검증 스크립트 |
+| `.github/workflows/deploy.yml` | GitHub Pages 자동 배포 |
 
 ## 상태 관리 한눈에 보기
 
@@ -65,6 +83,8 @@ npm run preview  # 빌드 결과 미리보기
 | `artwork/monsters/<id>/` | 몬스터 동작별 원본 (`<id>_idle.png`, `_attack`, `_hit`, `_death`) |
 | `public/assets/hero_atlas.png/.json` | 모험가 아틀라스: 9동작(idle, walk, run, attack, guard, hit, death, skill, drink) × 8프레임, 128×128 칸 |
 | `public/assets/monsters/<id>.png/.json` | 몬스터 아틀라스 (동작마다 1줄) |
+
+> `artwork/` 원본은 `.gitignore` 로 저장소에서 빠져 있습니다. 아틀라스 재생성은 원본이 있는 로컬 PC 에서만 할 수 있고, 만들어진 `public/assets/` 결과물만 올리면 됩니다.
 
 원본 PNG를 바꾸거나 추가한 뒤:
 
@@ -87,7 +107,7 @@ node scripts/build-sprites.js
 
 ## 세이브 호환
 
-원본과 같은 localStorage 키를 씁니다. 원본을 열던 주소(같은 호스트·포트)에서 열면 원본 세이브가 그대로 이어집니다. 예전 외형 꾸미기 데이터는 불러올 때 자동으로 정리되고, 장비·골드·코스튬은 그대로 유지됩니다.
+원본과 같은 localStorage 키를 씁니다. 원본을 열던 주소(같은 호스트·포트)에서 열면 원본 세이브가 그대로 이어집니다. 주소가 다르면(예: 로컬 `127.0.0.1:4173` ↔ GitHub Pages) 세이브가 따로 저장됩니다. 예전 외형 꾸미기 데이터는 불러올 때 자동으로 정리되고, 장비·골드·코스튬은 그대로 유지됩니다.
 
 ## 사용한 오픈소스
 
