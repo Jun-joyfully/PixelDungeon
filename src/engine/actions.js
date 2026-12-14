@@ -88,7 +88,7 @@ export function doReroll(name) {
 const READY = '🔨 모루가 준비되었습니다. 강화를 시도해 보세요!';
 // goForge: 대상(t: 'sword' | 'armor')을 정하고 대장간 화면으로 / forgeTab: 대장간 안에서 대상 전환 (강화 중엔 무시)
 // 둘 다 기록(ticker)을 비우고 배너를 준비 문구로 되돌린다.
-export function goForge(t) { S.forgeTarget = t; save(); UI.ticker = []; setBanner(READY); switchScene('scene-forge'); }
+export function goForge(t = S.forgeTarget) { S.forgeTarget = t; save(); UI.ticker = []; setBanner(READY); switchScene('scene-forge'); }
 export function forgeTab(t) { if (UI.forgeBusy) return; S.forgeTarget = t; save(); UI.ticker = []; setBanner(READY); }
 // 망치 CSS 애니메이션 재시작(리플로우 트릭) + 망치질 이펙트
 function hammerTap() { const hm = document.getElementById('forge-hammer'); hm.classList.remove('tap'); void hm.offsetWidth; hm.classList.add('tap'); fxForgeTap(); }

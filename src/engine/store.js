@@ -17,6 +17,7 @@ export const UI = {
   sort: 'default',     // 스킬 목록 정렬 기준 (SortBar)
   query: '',           // 목록 검색어
   codexTab: 'swords',  // 도감 모달에서 선택된 탭
+  chestType: 'sword',  // 상자 모달에서 선택된 종류 ('sword' | 'armor' | 'skill'). 저장 안 함
   pending: null,       // 스킬 교체 대기 중인 새 스킬 (actions.js startReplace). 스킬 모달 닫으면 취소
   runeBanner: '',      // 룬 모달 안내 문구 (합성 성공 메시지). 모달 열 때 비움
   forgeBusy: false,    // 강화 진행 중 잠금. true 면 강화·탭 전환 버튼 무시 (연타·중복 실행 방지)

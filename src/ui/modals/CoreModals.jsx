@@ -1,9 +1,9 @@
 // 상자 결과 · 스킬 관리 · 옵션 재조정 · 배속 · 전투 결과 · 모드 (원본 game.js 화면 코드 이식)
 import { useEffect } from 'react';
-import { S, stats, fmt, GRADES, OPT_TYPES, REROLL_COST, optText, skillEst, sortedSkills, ownedSkill, fxChest } from '../../engine/core.js';
+import { S, stats, fmt, GRADES, CHEST_LV, SKILLS, getChestMultiPulls, OPT_TYPES, REROLL_COST, optText, skillEst, sortedSkills, ownedSkill, fxChest } from '../../engine/core.js';
 import { UI, refresh, openModal, closeModal } from '../../engine/store.js';
 import { toggleAuto, speedUnlocked, resultNext, resultRepeat, resultHome } from '../../engine/battle.js';
-import { equipSkill, startReplace, assignSlot, unequip, moveSlot, doReroll, setSpeed } from '../../engine/actions.js';
+import { equipSkill, startReplace, assignSlot, unequip, moveSlot, doReroll, setSpeed, openChest } from '../../engine/actions.js';
 import { PD } from '../../engine/pd.js';
 import { Modal, CloseBtn, ItemIcon, OptPill, gcol } from '../common.jsx';
 import TrainModal from './TrainModal.jsx';
@@ -12,6 +12,52 @@ import TrainModal from './TrainModal.jsx';
 // Icon: 뽑기 결과 r(kind·grade·name)의 아이콘 / doneBtn: 모달 id 를 닫는 확인 버튼
 const Icon = ({ r, ...rest }) => <ItemIcon kind={r.kind} grade={r.grade} name={r.name} {...rest} />;
 const doneBtn = (id) => <button className="btn orange full" onClick={() => closeModal(id)}>확인 [Enter]</button>;
+
+// ----- 상자 창 -----
+// id 'chest'. 마을의 "소환 상자" 버튼으로 열림. 종류 탭(검·방어구·스킬)을 고르고 n회 개봉 버튼을 누르면 openChest.
+// 결과 창(gacha/multi)은 이 창 위에 쌓이고, 확인하면 이 창으로 돌아와 이어서 뽑을 수 있다.
+// 상자 등급(lv)별 뽑기 확률 표시. cl.r = 등급별 가중치 [일반, 희귀, 영웅, 전설, 신화].
+// 장비 상자: Lv.10 부터 전설 0.1% · 신화 0.01% 가 생기고, 나머지 확률을 일반~영웅 비율로 나눈다.
+// 스킬 상자: 전설·신화 확률은 가중치에 비례하되 상한(1.8% · 0.4%)이 있다.
+// (표시용 계산이다. 실제 뽑기 확률 로직은 엔진 쪽에 있다)
+function ChestRates({ lv, cl }) {
+  const sum = cl.r[0] + cl.r[1] + cl.r[2];
+  const eLeg = lv >= 10 ? 0.1 : 0, eMyth = lv >= 10 ? 0.01 : 0, eRem = 100 - (eLeg + eMyth);
+  const sLeg = Math.min(1.8, cl.r[3] * 0.2), sMyth = Math.min(0.4, cl.r[4] * 0.15), sRem = 100 - (sLeg + sMyth);
+  const base3 = (k) => <><span style={{ color: '#b2bec3' }}>일반 {(cl.r[0] / sum * k).toFixed(1)}%</span> · <span style={{ color: '#00cec9' }}>희귀 {(cl.r[1] / sum * k).toFixed(1)}%</span> · <span style={{ color: '#a55eea' }}>영웅 {(cl.r[2] / sum * k).toFixed(1)}%</span></>;
+  const high2 = (leg, myth, legDec) => <> · <span style={{ color: '#f5b942' }}>전설 {leg.toFixed(legDec)}%</span> · <span style={{ color: '#ff5e97' }}>신화 {myth.toFixed(2)}%</span></>;
+  const lbl = { display: 'inline-block', width: 116, whiteSpace: 'nowrap' };
+  return (
+    <div style={{ fontSize: '.73rem', lineHeight: 1.6, marginTop: 3 }}>
+      <div><b style={{ ...lbl, color: 'var(--gold)' }}>🗡️🛡️ 장비 상자:</b>{base3(eRem)}{lv >= 10 ? high2(eLeg, eMyth, 1) : <> <span style={{ color: 'var(--sub)' }}>[Lv.10 전설/신화 해금]</span></>}</div>
+      <div><b style={{ ...lbl, color: 'var(--purple-g)' }}>✨ 스킬 상자:</b>{base3(sRem)}{high2(sLeg, sMyth, 2)}</div>
+    </div>
+  );
+}
+const CHEST_TABS = [['sword', '🗡️ 검 상자', 'var(--gold)'], ['armor', '🛡️ 방어구 상자', 'var(--cyan)'], ['skill', '✨ 스킬 상자', 'var(--purple-g)']];
+function ChestModal() {
+  const lv = S.chestLevel, cl = CHEST_LV[lv], t = UI.chestType;
+  const sub = t === 'skill' ? `총 ${SKILLS.length}종 · 낮은 등급 스킬 대폭 상향 패치 · 전설/신화 희귀 등장`
+    : lv === 10 ? '장비 상자: 일반~영웅 (상자 Lv.10 특권: 🌟전설 0.1% · 🌌신화 0.01% 해금!)'
+      : '장비 상자: 일반~영웅 (대장간 무료 승급 가능 · 상자 Lv.10 달성 시 전설/신화 해금!)';
+  return (
+    <Modal id="chest" width={560} title="📦 소환 상자">
+      <div className="chest-lv">
+        <div className="top"><span>📦 소환 상자 등급 Lv.{lv} / 10</span><span>{lv >= 10 ? 'EXP: MAX (최고 등급 달성!)' : `EXP: ${S.chestExp} / ${cl.req} (상자 1회당 +1)`}</span></div>
+        <div className="bar12"><div style={{ width: `${lv >= 10 ? 100 : S.chestExp / cl.req * 100}%` }} /></div>
+        <ChestRates lv={lv} cl={cl} />
+      </div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+        {CHEST_TABS.map(([k, label]) => <button key={k} className={`btn ${t === k ? 'orange' : ''}`} style={{ flex: 1 }} onClick={() => { UI.chestType = k; refresh(); }}>{label}</button>)}
+      </div>
+      <div className="chest-row" style={{ marginTop: 8 }}>
+        <div className="hd"><div className="tx"><b style={{ color: CHEST_TABS.find(x => x[0] === t)[2] }}>{CHEST_TABS.find(x => x[0] === t)[1]} 열기 · 보유 열쇠 🗝️{fmt(S.hero.keys)}</b><small>{sub}</small></div></div>
+        <div className="bt">{getChestMultiPulls(S.hero.keys).map(p => <button key={p} className={`btn ${p === 1 ? '' : p === 10 ? 'cyan' : p === 100 ? 'gold' : p === 1000 ? 'orange' : 'purple'}`} onClick={() => openChest(t, p)}>{fmt(p)}회 (🗝️{fmt(p)})</button>)}</div>
+      </div>
+      <CloseBtn id="chest" />
+    </Modal>
+  );
+}
 
 // ----- 상자 1회 -----
 // id 'gacha'. props: head(상자 이름), r(뽑은 결과: 등급·이름·statText·banner·tagType), leveled(상자 레벨업 여부).
@@ -209,4 +255,4 @@ export function ModHtmlModal({ id, width, title, html }) {
 }
 
 // 이 파일이 담당하는 모달 id → 컴포넌트 표 (ModalHost 가 합쳐 쓴다). 훈련소(stats)도 여기서 등록.
-export const modals = { stats: TrainModal, gacha: GachaModal, multi: MultiModal, skills: SkillsModal, reroll: RerollModal, speed: SpeedModal, result: ResultModal, mods: ModsModal };
+export const modals = { chest: ChestModal, stats: TrainModal, gacha: GachaModal, multi: MultiModal, skills: SkillsModal, reroll: RerollModal, speed: SpeedModal, result: ResultModal, mods: ModsModal };

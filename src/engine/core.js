@@ -693,7 +693,7 @@ function openOne(type) {
   if (!own) {
     h.skills.push(newSkill(sk.name)); let slot = '';
     if (h.equippedSkills.length < 4) { h.equippedSkills.push(sk.name); slot = ` (${h.equippedSkills.length}번 슬롯 자동 장착!)`; }
-    return { kind: 'skill', grade, name: sk.name, icon: sk.icon, statText: statText0, tag: '🆕 신규 스킬 습득!', tagType: 'equip', banner: `신규 스킬 습득! [8. 스킬 장착 & 옵션 재조정]에서 슬롯을 관리하세요.${slot}`, gold: 0, keys: 0 };
+    return { kind: 'skill', grade, name: sk.name, icon: sk.icon, statText: statText0, tag: '🆕 신규 스킬 습득!', tagType: 'equip', banner: `신규 스킬 습득! [5. 스킬 장착 & 옵션 재조정]에서 슬롯을 관리하세요.${slot}`, gold: 0, keys: 0 };
   }
   if (own.level < 10) {
     own.level++;

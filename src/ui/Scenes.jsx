@@ -1,9 +1,9 @@
 // 상단 바 · 타이틀 · 마을 · 전투 · 대장간 · 캐릭터 화면 (원본 index.html 마크업 + render* 함수 이식)
 import { useEffect, useRef } from 'react';
 import {
-  S, stats, fmt, GRADES, CHEST_LV, SKILLS, RELICS, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, PET_BY_ID, WORLDS, SAVE_KEY,
+  S, stats, fmt, GRADES, RELICS, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, PET_BY_ID, WORLDS, SAVE_KEY,
   runeSetTier, runeBonus, codexCount, codexTotal, enhanceStatus, enhanceInfo, isMaxed, equipBonus, stepUp, starBadge, nextStepLabel,
-  canRankUp, rankUpTarget, canInfuseRainbow, getChestMultiPulls, curWorld, ownedSkill, skillEst, sortedSkills, dmgReduction,
+  canRankUp, rankUpTarget, canInfuseRainbow, curWorld, ownedSkill, skillEst, sortedSkills, dmgReduction,
   HeroView, heroViews, drawPet, drawTitleBackdrop, drawForgeBackdrop, drawSwordIcon, drawArmorIcon,
 } from '../engine/core.js';
 import { UI, refresh, openModal } from '../engine/store.js';
@@ -11,7 +11,7 @@ import {
   heroes, switchScene, setStage, startBattle, stageKind, speedUnlocked, playerAttack, playerSkill, playerPotion,
   toggleAuto, cycleSpeed, retreat, skipResolve, nextFloor,
 } from '../engine/battle.js';
-import { stageLabel, stageSearchGo, openChest, goForge, forgeTab, forgeOnce, forgeAuto, forgeRankUp, forgeRainbow } from '../engine/actions.js';
+import { stageLabel, stageSearchGo, goForge, forgeTab, forgeOnce, forgeAuto, forgeRankUp, forgeRainbow } from '../engine/actions.js';
 import { cycleVolume, sfxVolume } from '../engine/sfx.js';
 import { PD } from '../engine/pd.js';
 import { Canvas, ItemIcon, GradeTag, OptPill, TierBadge, SetRows, gcol, swordTitle, armorTitle } from './common.jsx';
@@ -117,33 +117,6 @@ function StageBar() {
     </div>
   );
 }
-// 상자 등급(lv)별 뽑기 확률 표시. cl.r = 등급별 가중치 [일반, 희귀, 영웅, 전설, 신화].
-// 장비 상자: Lv.10 부터 전설 0.1% · 신화 0.01% 가 생기고, 나머지 확률을 일반~영웅 비율로 나눈다.
-// 스킬 상자: 전설·신화 확률은 가중치에 비례하되 상한(1.8% · 0.4%)이 있다.
-// (표시용 계산이다. 실제 뽑기 확률 로직은 엔진 쪽에 있다)
-function ChestRates({ lv, cl }) {
-  const sum = cl.r[0] + cl.r[1] + cl.r[2];
-  const eLeg = lv >= 10 ? 0.1 : 0, eMyth = lv >= 10 ? 0.01 : 0, eRem = 100 - (eLeg + eMyth);
-  const sLeg = Math.min(1.8, cl.r[3] * 0.2), sMyth = Math.min(0.4, cl.r[4] * 0.15), sRem = 100 - (sLeg + sMyth);
-  const base3 = (k) => <><span style={{ color: '#b2bec3' }}>일반 {(cl.r[0] / sum * k).toFixed(1)}%</span> · <span style={{ color: '#00cec9' }}>희귀 {(cl.r[1] / sum * k).toFixed(1)}%</span> · <span style={{ color: '#a55eea' }}>영웅 {(cl.r[2] / sum * k).toFixed(1)}%</span></>;
-  const high2 = (leg, myth, legDec) => <> · <span style={{ color: '#f5b942' }}>전설 {leg.toFixed(legDec)}%</span> · <span style={{ color: '#ff5e97' }}>신화 {myth.toFixed(2)}%</span></>;
-  const lbl = { display: 'inline-block', width: 116, whiteSpace: 'nowrap' };
-  return (
-    <div style={{ fontSize: '.73rem', lineHeight: 1.6, marginTop: 3 }}>
-      <div><b style={{ ...lbl, color: 'var(--gold)' }}>🗡️🛡️ 장비 상자:</b>{base3(eRem)}{lv >= 10 ? high2(eLeg, eMyth, 1) : <> <span style={{ color: 'var(--sub)' }}>[Lv.10 전설/신화 해금]</span></>}</div>
-      <div><b style={{ ...lbl, color: 'var(--purple-g)' }}>✨ 스킬 상자:</b>{base3(sRem)}{high2(sLeg, sMyth, 2)}</div>
-    </div>
-  );
-}
-// 상자 한 줄: 보유 열쇠로 가능한 n연차 버튼들(getChestMultiPulls)을 그리고 openChest(type, 횟수) 호출.
-function ChestRow({ n, title, color, type, sub }) {
-  return (
-    <div className="chest-row wide">
-      <div className="hd"><span className="num" style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0b0d13', border: '2px solid var(--iron)', color: 'var(--gold)', fontSize: '.8rem' }}>{n}</span><div className="tx"><b style={{ color }}>{title}</b><small>{sub}</small></div></div>
-      <div className="bt">{getChestMultiPulls(S.hero.keys).map(p => <button key={p} className={`btn ${p === 1 ? '' : p === 10 ? 'cyan' : p === 100 ? 'gold' : p === 1000 ? 'orange' : 'purple'}`} onClick={() => openChest(type, p)}>{fmt(p)}회 (🗝️{fmt(p)})</button>)}</div>
-    </div>
-  );
-}
 // 마을 메뉴 버튼: 번호(n) + 제목(main) + 설명(sub). wide 면 두 칸 차지.
 function MenuBtn({ n, cls = '', main, sub, onClick, wide }) {
   return <button className={`btn mbtn ${cls}${wide ? ' wide' : ''}`} onClick={onClick}><span className="num">{n}</span><span className="tx"><span>{main}</span><small>{sub}</small></span></button>;
@@ -155,8 +128,6 @@ function MenuBtn({ n, cls = '', main, sub, onClick, wide }) {
 export function MenuScene() {
   const h = S.hero, st = stats(), s = S.stage, k = stageKind(s), m = Math.floor(s / 50);
   const desc = { b50: '🔥 [50층 심연 대군주 보스전!]', boss: '👑 [보스전 출현!]', elite: '⭐ [엘리트 정예 + 일반 룬 드랍!]', normal: '일반 던전 탐험' }[k];
-  const lv = S.chestLevel, cl = CHEST_LV[lv];
-  const sellSub = lv === 10 ? '🗡️ 장비 상자: 일반~영웅 (상자 Lv.10 특권: 🌟전설 0.1% · 🌌신화 0.01% 해금!)' : '🗡️ 장비 상자: 일반~영웅 (대장간 무료 승급 가능 · 상자 Lv.10 달성 시 전설/신화 해금!)';
   const T = runeSetTier(), runeTotal = RUNE_TYPES.reduce((a, t) => a + h.runeCounts[t.id].reduce((x, y) => x + y, 0), 0);
   const relicSum = RELICS.reduce((a, r) => a + (S.relics[r.id] || 0), 0);
   const spd = !speedUnlocked() ? <span style={{ color: 'var(--dim)' }}>🔒 10스테이지 클리어 후 해금</span>
@@ -181,26 +152,18 @@ export function MenuScene() {
           <div className="menu-grid">
             <MenuBtn n={1} cls="orange" wide main="⚔️ 던전 입장 [Enter]" sub={`Stage ${s} - ${desc}${s >= 50 ? ` · 심연각성 Lv.${m}` : ''}${s < S.maxStage ? ' · 🔁 반복사냥 (골드 80%)' : ''}`} onClick={startBattle} />
             <MenuBtn n="★" cls="gold" wide main="💪 영웅 훈련소 (골드로 7대 스탯 영구 강화)" sub="공격력 · 방어력 · 드랍률 · 치확 · 치피 · 최대체력 · 보스피해(최대 Lv.1000)" onClick={() => openModal('stats')} />
-            <div className="chest-lv wide">
-              <div className="top"><span>📦 소환 상자 등급 Lv.{lv} / 10</span><span>{lv >= 10 ? 'EXP: MAX (최고 등급 달성!)' : `EXP: ${S.chestExp} / ${cl.req} (상자 1회당 +1)`}</span></div>
-              <div className="bar12"><div style={{ width: `${lv >= 10 ? 100 : S.chestExp / cl.req * 100}%` }} /></div>
-              <ChestRates lv={lv} cl={cl} />
-            </div>
-            <ChestRow n={2} title="🗡️ 검 상자 열기" color="var(--gold)" type="sword" sub={sellSub} />
-            <ChestRow n={3} title="🛡️ 방어구 상자 열기" color="var(--cyan)" type="armor" sub={sellSub} />
-            <ChestRow n={4} title={`✨ 스킬 상자 열기 (총 ${SKILLS.length}종)`} color="var(--purple-g)" type="skill" sub="낮은 등급 스킬 대폭 상향 패치 · 전설/신화 희귀 등장" />
-            <MenuBtn n={5} main="🔨 검 초월 강화 & 승급" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge('sword')} />
-            <MenuBtn n={6} main="🛡️ 방어구 초월 강화 & 승급" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge('armor')} />
-            <MenuBtn n={7} main="📜 캐릭터 정보" sub="장비 & 룬 & 상세 스탯" onClick={() => switchScene('scene-character')} />
-            <MenuBtn n={8} cls="purple" main="⚡ 스킬 장착 & 옵션 재조정" sub={`장착 ${h.equippedSkills.length}/4 · ${h.autoCast ? '자동 시전 (AUTO)' : '수동 선택 (MANUAL)'}`} onClick={() => openModal('skills')} />
-            <MenuBtn n={9} cls="gold" main="📖 모험가 도감 & 수집 보상" sub={`수집 ${codexCount()}/${codexTotal()} (${Math.floor(codexCount() / codexTotal() * 100)}%) · 구간별 보상`} onClick={() => openModal('codex')} />
-            <MenuBtn n={10} cls="cyan" main="🏺 고대 유물 발굴 (최대 Lv.100)" sub={`총 유물 Lv.${relicSum} / 1000`} onClick={() => openModal('relics')} />
-            <MenuBtn n={11} cls="green" main="💎 보유 룬 & 룬 합성소" sub={`총 ${runeTotal}개 · 최고 세트: ${T >= 0 ? RUNE_SETS[T].label : '세트 미완성'}`} onClick={openRunes} />
-            <MenuBtn n={12} cls="purple" main="🎭 영웅 코스튬 상점" sub="스킨 의상 · 무기 오라 · 마법진 (골드 소모)" onClick={() => openModal('costumes')} />
-            <MenuBtn n={13} cls="green" main="🐾 신비의 펫 둥지" sub={`보유 펫 ${Object.keys(h.pets?.owned || {}).length}마리 · 동행: ${h.pets?.equipped ? PET_BY_ID[h.pets.equipped]?.name : '미동행'}`} onClick={() => openModal('pets')} />
-            <MenuBtn n={14} cls="gold" main={<>🏆 영웅 업적의 전당{hasUnclaimedAchievements() && <span className="red-dot">!</span>}</>} sub="도감 · 처치 · 강화 등 열쇠/골드 수급" onClick={() => openModal('achievements')} />
-            <MenuBtn n={15} cls="red" main="👹 차원 레이드 포탈" sub="거대 보스 토벌 (무지개별 조각 & 대량 골드 파밍)" onClick={() => openModal('raid')} />
-            <MenuBtn n={16} main="⏩ 전투 배속 설정" sub={spd} onClick={() => openModal('speed')} />
+            <MenuBtn n={2} cls="gold" main="📦 소환 상자 (검 · 방어구 · 스킬)" sub={`상자 Lv.${S.chestLevel}/10 · 보유 열쇠 🗝️${fmt(h.keys)}`} onClick={() => openModal('chest')} />
+            <MenuBtn n={3} main="🔨 초월 대장간 (검 · 방어구)" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge()} />
+            <MenuBtn n={4} main="📜 캐릭터 정보" sub="장비 & 룬 & 상세 스탯" onClick={() => switchScene('scene-character')} />
+            <MenuBtn n={5} cls="purple" main="⚡ 스킬 장착 & 옵션 재조정" sub={`장착 ${h.equippedSkills.length}/4 · ${h.autoCast ? '자동 시전 (AUTO)' : '수동 선택 (MANUAL)'}`} onClick={() => openModal('skills')} />
+            <MenuBtn n={6} cls="gold" main="📖 모험가 도감 & 수집 보상" sub={`수집 ${codexCount()}/${codexTotal()} (${Math.floor(codexCount() / codexTotal() * 100)}%) · 구간별 보상`} onClick={() => openModal('codex')} />
+            <MenuBtn n={7} cls="cyan" main="🏺 고대 유물 발굴 (최대 Lv.100)" sub={`총 유물 Lv.${relicSum} / 1000`} onClick={() => openModal('relics')} />
+            <MenuBtn n={8} cls="green" main="💎 보유 룬 & 룬 합성소" sub={`총 ${runeTotal}개 · 최고 세트: ${T >= 0 ? RUNE_SETS[T].label : '세트 미완성'}`} onClick={openRunes} />
+            <MenuBtn n={9} cls="purple" main="🎭 영웅 코스튬 상점" sub="스킨 의상 · 무기 오라 · 마법진 (골드 소모)" onClick={() => openModal('costumes')} />
+            <MenuBtn n={10} cls="green" main="🐾 신비의 펫 둥지" sub={`보유 펫 ${Object.keys(h.pets?.owned || {}).length}마리 · 동행: ${h.pets?.equipped ? PET_BY_ID[h.pets.equipped]?.name : '미동행'}`} onClick={() => openModal('pets')} />
+            <MenuBtn n={11} cls="gold" main={<>🏆 영웅 업적의 전당{hasUnclaimedAchievements() && <span className="red-dot">!</span>}</>} sub="도감 · 처치 · 강화 등 열쇠/골드 수급" onClick={() => openModal('achievements')} />
+            <MenuBtn n={12} cls="red" main="👹 차원 레이드 포탈" sub="거대 보스 토벌 (무지개별 조각 & 대량 골드 파밍)" onClick={() => openModal('raid')} />
+            <MenuBtn n={13} main="⏩ 전투 배속 설정" sub={spd} onClick={() => openModal('speed')} />
             <MenuBtn n={0} cls="red" wide main="🚪 타이틀 화면으로 [ESC]" sub="게임 시작 화면으로 복귀" onClick={() => switchScene('scene-title')} />
           </div>
         </div>
