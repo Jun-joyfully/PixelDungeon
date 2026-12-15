@@ -9,7 +9,7 @@ import {
 import { UI, refresh, openModal } from '../engine/store.js';
 import {
   heroes, switchScene, setStage, startBattle, stageKind, speedUnlocked, playerAttack, playerSkill, playerPotion,
-  toggleAuto, cycleSpeed, retreat, skipResolve, nextFloor,
+  toggleAuto, cycleSpeed, retreat, stopSkip, skipHome, nextFloor,
 } from '../engine/battle.js';
 import { stageLabel, stageSearchGo, goForge, forgeTab, forgeOnce, forgeAuto, forgeRankUp, forgeRainbow } from '../engine/actions.js';
 import { cycleVolume, sfxVolume } from '../engine/sfx.js';
@@ -131,7 +131,7 @@ export function MenuScene() {
   const T = runeSetTier(), runeTotal = RUNE_TYPES.reduce((a, t) => a + h.runeCounts[t.id].reduce((x, y) => x + y, 0), 0);
   const relicSum = RELICS.reduce((a, r) => a + (S.relics[r.id] || 0), 0);
   const spd = !speedUnlocked() ? <span style={{ color: 'var(--dim)' }}>🔒 10스테이지 클리어 후 해금</span>
-    : <span style={{ color: S.battleSpeed === 'skip' ? 'var(--orange-g)' : 'var(--cyan)' }}>현재: {{ 1: '1배속', 2: '2배속', skip: '⚡ 스킵 (전투 생략)' }[S.battleSpeed]} (클릭하여 변경)</span>;
+    : <span style={{ color: S.battleSpeed === 'skip' ? 'var(--orange-g)' : 'var(--cyan)' }}>현재: {{ 1: '1배속', 2: '2배속', skip: '⚡ 스킵 (자동 연속 진행)' }[S.battleSpeed]} (클릭하여 변경)</span>;
   const gear = [
     ['🗡️ 검', 'var(--gold)', <b style={{ color: gcol(h.sword.grade) }}>{swordTitle(h.sword)} {enhanceStatus(h.sword)}</b>],
     ['🛡️ 갑옷', 'var(--cyan)', <b style={{ color: gcol(h.armor.grade) }}>{armorTitle(h.armor)} {enhanceStatus(h.armor)}</b>],
@@ -225,7 +225,10 @@ export function BattleScene() {
         <div className="actor enemy" id="enemy-actor"><canvas id="monster-battle-canvas" /></div>
         <canvas className="fx" id="battle-fx-canvas" />
         <div id="float-layer" />
-        <div className={`skip-overlay${speedUnlocked() && S.battleSpeed === 'skip' && b.inBattle ? ' on' : ''}`}><button className="btn orange" onClick={skipResolve}>⚡ 스킵 (즉시 결착) [Enter]</button></div>
+        <div className={`skip-overlay${speedUnlocked() && S.battleSpeed === 'skip' ? ' on' : ''}`}>
+          <button className="btn" onClick={skipHome}>🏠 마을로 돌아가기</button>
+          <button className="btn orange" onClick={stopSkip}>⏹ 스킵 멈추기</button>
+        </div>
       </div>
       <Dock />
       <div className="b-log"><div className="hd"><span>📜 실시간 전투 일지</span><span>턴 {b.turn}</span></div><BattleLog /></div>

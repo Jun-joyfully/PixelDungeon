@@ -181,7 +181,7 @@ function SpeedModal() {
       {!speedUnlocked() ? <>
         <div style={{ color: 'var(--red)', fontWeight: 'bold' }}>🔒 전투 배속 & 스킵 기능 잠금 상태</div>
         <div style={{ fontSize: '.8rem', color: 'var(--sub)', lineHeight: 1.6 }}>Stage 10 보스를 클리어하고 11스테이지에 도달하면 2배속과 ⚡ 스킵(전투 생략) 모드가 해금됩니다!</div>
-      </> : [[1, '1배속 (기본 속도)'], [2, '2배속 (빠른 진행)'], ['skip', '⚡ 스킵 모드 (전투 화면 내 스킵 버튼 활성화)']].map(([v, l]) =>
+      </> : [[1, '1배속 (기본 속도)'], [2, '2배속 (빠른 진행)'], ['skip', '⚡ 스킵 모드 (자동으로 다음 스테이지까지 연속 진행)']].map(([v, l]) =>
         <button key={v} className={`btn full ${S.battleSpeed === v ? 'orange' : v === 'skip' ? 'gold' : ''}`} onClick={() => setSpeed(v)}>{l}</button>)}
       <CloseBtn id="speed" />
     </Modal>

@@ -1931,7 +1931,7 @@ const SKILL_FX = {
 // 스킬 연출 진입점: 효과음 + 시전자 발밑 마법진 + 스킬별 연출 + 치명타면 큰 별 폭발
 function fxSkill(sk, crit) {
   const { h, m } = battleAnchors(), P = skillPal(sk.name, sk.grade);
-  sfx('skill'); if (crit) sfx('crit', 200);
+  sfx('skill'); sfx('skillHit', 120); sfx('skillChime', 130); if (crit) sfx('crit', 200);
   sp('skillSigil', { x: h.x, y: h.y, palette: P, radius: 26 }, { speed: 1.4 });
   (SKILL_FX[sk.name] || ((h, m, P) => sp('crescentSlash', { x: m.x - 34, y: m.cy + 30, palette: P })))(h, m, P);
   if (crit) sp('starPop', { x: m.x, y: m.cy, size: 24, palette: PAL.legendary }, { delay: 0.2 });

@@ -4,7 +4,7 @@
 // 흐름 요약:
 //   startBattle / startRaidBattle → (플레이어 행동) playerAttack · playerSkill · playerPotion
 //   → afterPlayer (펫 지원 판정) → later(enemyTurn) → 다시 플레이어 턴 ... → victory / defeat / raidTimeOver
-//   → showResult 로 결과 모달. 스킵 모드는 skipResolve 가 같은 공식으로 한 번에 계산한다.
+//   → showResult 로 결과 모달. 스킵 모드는 skipResolve 가 같은 공식으로 한 번에 계산하고, 이기면 결과창 없이 다음 층을 자동 시작한다.
 // 게임 데이터(S)를 바꾼 뒤에는 refresh() 로 화면 갱신, 보상·진행이 확정되면 save() 로 저장.
 import {
   S, save, stats, makeMonster, basicAttack, castSkill, heroTaken, ownedSkill, unlockCodex, grantRunes, withHpDelta,
@@ -118,7 +118,8 @@ export function startBattle() {
   const m = Math.floor(S.stage / 50); // 심연 각성 단계: 50층마다 1단계
   log(`⚔️ Stage ${S.stage} 입장! 전방에 [${mon.name}] 출현!${S.stage >= 50 ? ` [🔥 심연 각성 ${m}단계]` : ''}${S.repeatStage ? ' [🔁 반복 파밍 모드: 골드 보상 80%]' : ''}`, 'info');
   // 첫 자동 행동은 최소 850ms 뒤: 입장 달리기 연출(약 0.82초)이 끝난 다음 공격하도록
-  if (S.hero.autoCast && S.battleSpeed !== 'skip') { clearAuto(); UI.autoTimer = setTimeout(() => { UI.autoTimer = null; runAuto(); }, Math.max(850, actionDelay())); }
+  if (S.battleSpeed === 'skip') scheduleSkip();
+  else if (S.hero.autoCast) { clearAuto(); UI.autoTimer = setTimeout(() => { UI.autoTimer = null; runAuto(); }, Math.max(850, actionDelay())); }
 }
 
 // 차원 레이드 시작. bossId: RAID_BOSSES 의 id. 소환 열쇠(keyReq)를 소모하고 15턴 제한 전투를 연다.
@@ -141,7 +142,8 @@ export function startRaidBattle(bossId) {
   const ha = $('hero-actor'); ha.style.transform = '';
   stageArena(50, mon);
   log(`🚨 [차원 레이드 경보] ${b.name}이(가) 차원의 문을 열고 강림했습니다! 15턴 내로 격파해야 합니다!`, 'enemy');
-  if (S.hero.autoCast && S.battleSpeed !== 'skip') scheduleAuto();
+  if (S.battleSpeed === 'skip') scheduleSkip();
+  else if (S.hero.autoCast) scheduleAuto();
 }
 
 // 자동 전투 on/off. 전투 중 내 턴이면 즉시 예약, 끄면 예약 취소. save() · refresh()
@@ -150,8 +152,28 @@ export function toggleAuto() {
   if (S.battle.inBattle) { if (S.hero.autoCast && S.battle.isPlayerTurn) scheduleAuto(); else if (!S.hero.autoCast) clearAuto(); }
   refresh();
 }
-// 배속 순환: 1 → 2 → 'skip' → 1. 스킵이면 자동 예약 취소(스킵 버튼으로 skipResolve), 아니면 내 턴일 때 다시 예약
-export function cycleSpeed() { S.battleSpeed = S.battleSpeed === 1 ? 2 : S.battleSpeed === 2 ? 'skip' : 1; save(); if (S.battleSpeed === 'skip') clearAuto(); else if (S.battle.isPlayerTurn) scheduleAuto(); refresh(); }
+// 배속 순환: 1 → 2 → 'skip' → 1. 스킵으로 바뀌면 진행 중인 전투를 바로 결판 예약, 아니면 내 턴일 때 자동 전투 다시 예약
+export function cycleSpeed() {
+  S.battleSpeed = S.battleSpeed === 1 ? 2 : S.battleSpeed === 2 ? 'skip' : 1; save();
+  if (S.battleSpeed === 'skip') { if (S.battle.inBattle) scheduleSkip(); else clearAuto(); }
+  else if (S.battle.isPlayerTurn) scheduleAuto();
+  refresh();
+}
+// 스킵 모드: 전장을 0.3초 보여 준 뒤 skipResolve 로 한 번에 결판. 이기면 victory 가 자동으로 다음 층을 시작하므로
+// 사용자가 멈출 때까지(또는 패배·레이드 결과창이 뜰 때까지) 층이 계속 올라간다.
+function scheduleSkip() { clearAuto(); const id = battleSeq; UI.autoTimer = setTimeout(() => { UI.autoTimer = null; if (id === battleSeq) skipResolve(); }, 300); }
+// '스킵 멈추기' 버튼: 1배속으로 돌려 진행 중인 전투는 일반 자동 전투로 이어가고, 층 사이였다면 결과창이 뜬다
+export function stopSkip() {
+  S.battleSpeed = 1; save(); clearAuto();
+  if (S.battle.inBattle && S.battle.isPlayerTurn) scheduleAuto();
+  refresh();
+}
+// '마을로 돌아가기' 버튼 (스킵 중 전용, 확인창 없음): 진행 중인 예약을 모두 끊고 마을로. 이미 깬 층은 저장돼 있다.
+export function skipHome() {
+  battleSeq++; clearAuto(); closeModal('result');
+  S.battle.inBattle = false; S.hero.hp = stats().maxHp;
+  FX.clearAll(); heroes.battle?.idle(); switchScene('scene-menu');
+}
 // 전투 포기 후 마을로 귀환 (확인창). 패널티 없음, HP 회복. battleSeq 증가로 진행 중인 턴 처리 무효화.
 export function retreat() {
   if (!confirm('전투를 중단하고 마을 광장으로 귀환하시겠습니까?')) return;
@@ -355,7 +377,11 @@ function victory() {
   if (S.stage > S.maxStage) { S.maxStage = S.stage; S.repeatStage = null; }
   save();
   lines.forEach(l => log(l, 'win'));
-  later(() => showResult({ kind: 'victory', win: true, monName: mon.name, lines, clearedStage: cleared, nextStage: S.stage }), S.battleSpeed === 'skip' ? 350 : 900);
+  // 스킵 모드면 결과창 없이 바로 다음 층 입장 (보상 문구는 일지에 남음). 그 외에는 결과창.
+  later(() => {
+    if (S.battleSpeed === 'skip' && speedUnlocked() && UI.scene === 'scene-battle') startBattle();
+    else showResult({ kind: 'victory', win: true, monName: mon.name, lines, clearedStage: cleared, nextStage: S.stage });
+  }, S.battleSpeed === 'skip' ? 500 : 900);
 }
 // 패배: 보유 골드 8% 손실, HP 회복, 모드 이벤트 'defeat', 쓰러짐 애니메이션 유지(hold). save() 후 1.1초 뒤 결과창
 function defeat() {

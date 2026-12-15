@@ -179,8 +179,9 @@ button, select, input { font-family: var(--font); color: var(--text); }
 @keyframes hurt { 0% { filter: brightness(3.2) drop-shadow(0 0 6px red); transform: translateX(-6px); } 50% { filter: brightness(2) drop-shadow(0 0 6px red); transform: translateX(6px); } }
 .actor.dead canvas { animation: none; }
 .skip-overlay { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: none; }
-.skip-overlay.on { display: block; }
-.skip-overlay .btn { padding: 10px 20px; box-shadow: 0 0 16px rgba(255,121,36,.7), 0 4px 0 #240c02; }
+.skip-overlay.on { display: flex; gap: 10px; white-space: nowrap; }
+.skip-overlay .btn { padding: 10px 18px; box-shadow: 0 0 16px rgba(0,0,0,.6), 0 4px 0 #0b0c10; }
+.skip-overlay .btn.orange { box-shadow: 0 0 16px rgba(255,121,36,.7), 0 4px 0 #240c02; }
 .float-dmg { position: absolute; top: 110px; z-index: 25; font-size: 1.3rem; font-weight: bold; pointer-events: none; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; animation: floatUp .85s ease-out forwards; white-space: nowrap; transform: translateX(-50%); }
 @keyframes floatUp { from { transform: translate(-50%, 0) scale(1.2); opacity: 1; } to { transform: translate(-50%, -44px) scale(.9); opacity: 0; } }
 .dock { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; padding: 8px 12px; background: linear-gradient(#252938, #12141d); }

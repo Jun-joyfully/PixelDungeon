@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import { S, FX } from '../engine/core.js';
 import { UI, useGame, isOpen, topModal, closeModal } from '../engine/store.js';
-import { switchScene, startBattle, retreat, skipResolve, resultNext, resultRepeat, resultHome } from '../engine/battle.js';
+import { switchScene, startBattle, retreat, skipHome, resultNext, resultRepeat, resultHome } from '../engine/battle.js';
 import { PD } from '../engine/pd.js';
 import { TopBar, TitleScene, MenuScene, BattleScene, ForgeScene, CharacterScene } from './Scenes.jsx';
 import ModalHost from './ModalHost.jsx';
@@ -31,7 +31,7 @@ function onKey(e) {
   const sc = UI.scene;
   if (sc === 'scene-title' && e.key === 'Enter') { e.preventDefault(); switchScene('scene-menu'); }
   else if (sc === 'scene-menu') { if (e.key === 'Enter') { e.preventDefault(); startBattle(); } if (e.key === 'Escape') { e.preventDefault(); switchScene('scene-title'); } }
-  else if (sc === 'scene-battle') { if (e.key === 'Escape') retreat(); if ((e.key === 'Enter' || e.key === ' ') && S.battleSpeed === 'skip') { e.preventDefault(); skipResolve(); } }
+  else if (sc === 'scene-battle') { if (e.key === 'Escape') { if (S.battleSpeed === 'skip') skipHome(); else retreat(); } }
   else if ((sc === 'scene-forge' || sc === 'scene-character') && e.key === 'Escape' && !UI.forgeBusy) switchScene('scene-menu');
 }
 
