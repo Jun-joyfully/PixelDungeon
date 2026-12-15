@@ -50,8 +50,9 @@ function framesOf(file) {
 }
 // 아틀라스 만들기. rows = [[동작이름, 파일], ...], shift = 프레임을 아래로 내릴 픽셀(발을 칸 바닥에 붙이기),
 // maxFrames = 동작당 최대 프레임 수. 내린 뒤 칸 밖으로 나가면 그 프레임만 덜 내린다.
-// rows 의 세 번째 값 { skip: n, max: m, pick: [..] } : 앞쪽 n 프레임을 더 버리고 최대 m 프레임만 쓴다 (어긋난 프레임 제거용).
+// rows 의 세 번째 값 { skip: n, max: m, pick: [..], shift: s } : 앞쪽 n 프레임을 더 버리고 최대 m 프레임만 쓴다 (어긋난 프레임 제거용).
 // pick 이 있으면 그 순서대로 프레임을 골라 쓴다 (예: 시작·멈춤 자세를 빼고 반복 가능한 구간만 쓰기).
+// shift 가 있으면 그 줄만 전체 shift 대신 이 값으로 내린다 (이미 발이 칸 바닥에 맞춰진 그림으로 만든 동작용).
 function buildAtlas(rows, { shift, maxFrames, suffix = '' }) {
   const lists = rows.map(([, file, o]) => {
     const f = framesOf(file);
@@ -60,9 +61,9 @@ function buildAtlas(rows, { shift, maxFrames, suffix = '' }) {
   });
   const cols = Math.max(...lists.map(l => l.length));
   const atlas = blank(cols * CELL, rows.length * CELL), anims = {};
-  rows.forEach(([name], r) => {
+  rows.forEach(([name, , o], r) => {
     anims[name + suffix] = lists[r].map((f, c) => {
-      const dy = Math.min(shift, CELL - 1 - bottom(f));
+      const dy = Math.min(o?.shift ?? shift, CELL - 1 - bottom(f));
       draw(atlas, f, c * CELL, r * CELL + dy);
       return [c * CELL, r * CELL, CELL, CELL];
     });
@@ -74,8 +75,10 @@ function buildHero() {
   const dir = 'artwork/hero/hooded-adventurer/hooded-adventurer_';
   const rows = [
     // walk: 몸이 정면으로 돌지 않게 다시 만든 walk_c 사용.
-    // run: PixelLab 결과가 '출발→질주→멈춤' 이라 반복 재생하면 뛰다 서다를 반복한다. 질주 구간 프레임만 골라 반복용으로 쓴다.
-    ['idle', dir + 'idle.png'], ['walk', dir + 'walk_c.png'], ['run', dir + 'run.png', { pick: [1, 2, 3, 4, 5, 2, 3, 4] }],
+    // idle_breath: 제자리에서 숨 쉬듯 상체만 위아래로 움직이는 대기 (좌우 흔들림 없음). 시작 그림이 이미 칸 바닥에 맞춘 아틀라스 그림이라 shift 0.
+    // run_loop: 상체를 숙이고 왼발·오른발이 교차하는 반복 달리기. 첫 프레임은 서 있다 출발하는 자세라 버리고(skip 1) 7프레임 반복.
+    // (예전 idle.png 는 좌우로 흔들리고, run.png 는 '출발→질주→멈춤' 이라 골라 써도 절뚝여 보여서 교체)
+    ['idle', dir + 'idle_breath.png', { shift: 0 }], ['walk', dir + 'walk_c.png'], ['run', dir + 'run_loop.png', { skip: 1, shift: 0 }],
     ['attack', dir + 'attack.png'], ['guard', dir + 'guard_a.png'], ['hit', dir + 'hit.png'],
     ['death', dir + 'death.png'], ['skill', dir + 'skill.png'], ['drink', dir + 'drink.png'],
   ];
