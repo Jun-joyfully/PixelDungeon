@@ -8,12 +8,13 @@
 // 게임 데이터(S)를 바꾼 뒤에는 refresh() 로 화면 갱신, 보상·진행이 확정되면 save() 로 저장.
 import {
   S, save, stats, makeMonster, basicAttack, castSkill, heroTaken, ownedSkill, unlockCodex, grantRunes, withHpDelta,
-  fmt, FX, PET_BY_ID, RAID_BOSSES, drawBattleBackdrop, drawMonster, monsterAnim,
+  fmt, FX, PET_BY_ID, RAID_BOSSES, raidGold, drawBattleBackdrop, drawMonster, monsterAnim,
   fxHeroSlash, fxSkill, fxPotion, fxEnemyHit, fxBossBreath, fxVictory, fxHeroDeath, fxRunIn,
 } from './core.js';
 import { UI, refresh, log, openModal, closeModal } from './store.js';
 import { PD } from './pd.js';
 import { sfx } from './sfx.js';
+import { bgmForScene } from './bgm.js';
 
 const $ = (id) => document.getElementById(id); // 연출용 DOM 요소를 id 로 바로 집는 짧은 도우미
 // heroes: 화면별 영웅 스프라이트 제어 객체. play('attack'|'hit'|'skill'|'run'|'guard'|'death'|'drink', opts) · idle() 로 애니메이션 전환
@@ -40,12 +41,14 @@ function scheduleAuto() { clearAuto(); if (!S.hero.autoCast || S.battleSpeed ===
 
 // ----- 장면 -----
 // 화면 전환. 전투 화면을 떠나면 자동 전투 취소 + 전투 종료 처리 + 영웅 대기 자세. UI.scene 변경 후 refresh().
+// 배경음악도 화면에 맞게 바꾼다 (전투는 S.battle.monster 가 정해진 뒤 불리므로 보스 여부를 알 수 있다).
 export function switchScene(id) {
   if (id !== 'scene-battle') {
     clearAuto();
     S.battle.inBattle = false;
     heroes.battle?.idle();
   }
+  bgmForScene(id);
   UI.scene = id;
   refresh();
 }
@@ -133,7 +136,7 @@ export function startRaidBattle(bossId) {
   S.repeatStage = null;
   const mon = {
     name: `[차원 레이드] ${b.name}`, icon: b.icon, type: 'raid_' + b.id, isBoss: true, isRaid: true, raidId: b.id,
-    hp: b.hp, maxHp: b.hp, atk: b.atk, def: b.def, gold: b.goldRew, shardRew: b.shardRew, petRew: b.petRew,
+    hp: b.hp, maxHp: b.hp, atk: b.atk, def: b.def, gold: raidGold(b), shardRew: b.shardRew, petRew: b.petRew,
     bossWeapon: `${b.name}의 유물`, bossArmor: `${b.name}의 각인`,
   };
   S.battle = { inBattle: true, isRaid: true, raidTurnsLeft: 15, monster: mon, turn: 1, isPlayerTurn: true };

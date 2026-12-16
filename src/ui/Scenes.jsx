@@ -13,6 +13,7 @@ import {
 } from '../engine/battle.js';
 import { stageLabel, stageSearchGo, goForge, forgeTab, forgeOnce, forgeAuto, forgeRankUp, forgeRainbow } from '../engine/actions.js';
 import { cycleVolume, sfxVolume } from '../engine/sfx.js';
+import { syncBgmVolume } from '../engine/bgm.js';
 import { PD } from '../engine/pd.js';
 import { Canvas, ItemIcon, GradeTag, OptPill, TierBadge, SetRows, gcol, swordTitle, armorTitle } from './common.jsx';
 import { SortBar, openReroll } from './modals/CoreModals.jsx';
@@ -57,7 +58,7 @@ export function TopBar() {
         <div className="chip" style={{ color: '#70a1ff' }}>🗝️ {h.keys}개</div>
         <div className="chip" style={{ color: 'var(--pink)' }}>🌈 조각 {h.rainbowShards || 0}개</div>
         <div className="chip" style={{ color: 'var(--cyan)' }}>🏰 Stage {S.stage} / {S.maxStage}</div>
-        <button className="chip" type="button" style={{ cursor: 'pointer', color: 'var(--text)' }} title={`효과음 ${Math.round(sfxVolume() * 100)}%`} onClick={() => { cycleVolume(); refresh(); }}>{volIcon()}</button>
+        <button className="chip" type="button" style={{ cursor: 'pointer', color: 'var(--text)' }} title={`소리 ${Math.round(sfxVolume() * 100)}%`} onClick={() => { cycleVolume(); syncBgmVolume(); refresh(); }}>{volIcon()}</button>
       </div>
     </div>
   );

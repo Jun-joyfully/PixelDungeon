@@ -105,6 +105,18 @@ node scripts/build-sprites.js
 
 `src/engine/sfx.js` 의 배열을 바꾸면 됩니다. [ZzFX 웹 에디터](https://killedbyapixel.github.io/ZzFX/)에서 소리를 만들고 나온 배열을 붙여넣으세요.
 
+## 배경음악
+
+`src/engine/bgm.js` 가 화면에 맞는 곡을 반복 재생합니다. 곡을 바꾸려면 `public/assets/bgm/` 의 파일을 같은 이름으로 바꾸거나 `TRACKS` 의 경로를 고치세요. 재료는 모두 [OpenGameArt](https://opengameart.org)의 **CC0** 곡·소리입니다.
+
+| 파일 | 쓰는 곳 | 곡 · 작곡가 |
+|---|---|---|
+| `town.mp3` | 타이틀 · 마을 · 캐릭터 | [Town Theme RPG](https://opengameart.org/content/town-theme-rpg) · cynicmusic |
+| `forge.mp3` | 대장간 | 직접 만든 소리 (`scripts/make-forge-bgm.py`). 재료: [Blacksmith's Hammer](https://opengameart.org/node/129607), [Hammer on Anvil](https://opengameart.org/node/108999) · themightyglider |
+| `battle.mp3` | 일반 층 전투 | [Dark Music (VRC6 and 2A03)](https://opengameart.org/node/64235) [SLOW] · celestialghost8 |
+| `elite.mp3` | 엘리트 전투 (5층마다) | [Heavy Dungeon](https://opengameart.org/node/181405) · MintoDog |
+| `boss.mp3` | 10층 보스 · 50층 심연 대군주 · 차원 레이드 | [Boss Battle Music (Epic Boss Battle)](https://opengameart.org/content/boss-battle-music) · Juhani Junkala (SubspaceAudio) |
+
 ## 세이브 호환
 
 원본과 같은 localStorage 키를 씁니다. 원본을 열던 주소(같은 호스트·포트)에서 열면 원본 세이브가 그대로 이어집니다. 주소가 다르면(예: 로컬 `127.0.0.1:4173` ↔ GitHub Pages) 세이브가 따로 저장됩니다. 예전 외형 꾸미기 데이터는 불러올 때 자동으로 정리되고, 장비·골드·코스튬은 그대로 유지됩니다.

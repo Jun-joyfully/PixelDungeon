@@ -140,11 +140,11 @@ const ACHIEVEMENTS = [
 ];
 
 // 4. 차원 레이드 보스 데이터 (열쇠 입장 + 무지개별 조각 파밍)
-// keyReq: 입장 열쇠 수, goldRew/shardRew/petRew: 토벌 보상 (골드/무지개별 조각/펫 관련 보상 수치)
+// keyReq: 입장 열쇠 수, goldMult/shardRew/petRew: 토벌 보상 (골드 배수(raidGold)/무지개별 조각/돌려주는 열쇠. petRew 는 keyReq 보다 작게)
 const RAID_BOSSES = [
-  { id: 'hydra', name: '심연의 3두룡 히드라', grade: '영웅', keyReq: 3, hp: 1800000, atk: 1900, def: 650, icon: '🐉', col: '#00cec9', desc: '3개의 머리에서 치명적인 맹독을 뿜어내는 심연의 맹수', pattern: '맹독 3연 브레스 (지속 중독)', goldRew: 150000, shardRew: 1, petRew: 3 },
-  { id: 'archangel', name: '타락한 대천사 루시엘', grade: '전설', keyReq: 4, hp: 5500000, atk: 4600, def: 1600, icon: '👼', col: '#f5b942', desc: '성광을 잃고 어둠에 물든 고위 천사. 방어력을 관통하는 멸망광선 시전', pattern: '종말의 심판광선 (방어 50% 관통)', goldRew: 450000, shardRew: 2, petRew: 6 },
-  { id: 'void_dragon', name: '공허의 파멸룡 아포칼립스', grade: '신화', keyReq: 5, hp: 15000000, atk: 9800, def: 3500, icon: '🪐', col: '#ff5e97', desc: '차원의 틈새를 찢고 현현한 우주의 지배룡. 시공간을 뒤틀어 파멸을 선사', pattern: '시공간 붕괴: 블랙홀 (절대 파멸)', goldRew: 1200000, shardRew: 3, petRew: 12 },
+  { id: 'hydra', name: '심연의 3두룡 히드라', grade: '영웅', keyReq: 3, hp: 1800000, atk: 1900, def: 650, icon: '🐉', col: '#00cec9', desc: '3개의 머리에서 치명적인 맹독을 뿜어내는 심연의 맹수', pattern: '맹독 3연 브레스 (지속 중독)', goldMult: 12, shardRew: 1, petRew: 1 },
+  { id: 'archangel', name: '타락한 대천사 루시엘', grade: '전설', keyReq: 4, hp: 5500000, atk: 4600, def: 1600, icon: '👼', col: '#f5b942', desc: '성광을 잃고 어둠에 물든 고위 천사. 방어력을 관통하는 멸망광선 시전', pattern: '종말의 심판광선 (방어 50% 관통)', goldMult: 20, shardRew: 2, petRew: 1 },
+  { id: 'void_dragon', name: '공허의 파멸룡 아포칼립스', grade: '신화', keyReq: 5, hp: 15000000, atk: 9800, def: 3500, icon: '🪐', col: '#ff5e97', desc: '차원의 틈새를 찢고 현현한 우주의 지배룡. 시공간을 뒤틀어 파멸을 선사', pattern: '시공간 붕괴: 블랙홀 (절대 파멸)', goldMult: 35, shardRew: 3, petRew: 2 },
 ];
 
 // 5. 도감 달성률 구간별 보상
@@ -525,27 +525,31 @@ function buyTrain(key, n) {
       const lv = S.hero.statLevels[key];
       if (t.max && lv >= t.max) break;
       const c = trainCost(t, lv); if (S.hero.gold < c) break;
-      S.hero.gold -= c; S.hero.statLevels[key]++; bought++;
+      S.hero.gold -= c; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + c; S.hero.statLevels[key]++; bought++;
     }
   });
   save(); return bought;
 }
 
 // --- 몬스터 ---
+// 층이 높을수록 골드를 더 주는 배율
+const goldScale = (stage) => 1 + stage / 200;
+// 레이드 골드 보상: 현재 최고층 일반 몬스터 골드의 goldMult 배 (고정 금액이면 초반에 너무 컸음)
+const raidGold = (b) => Math.floor((28 + 6.5 * S.maxStage + 45 * Math.floor(S.maxStage / 50)) * goldScale(S.maxStage) * b.goldMult);
 const curWorld = () => WORLDS.find(w => w.id === S.world) || WORLDS[0];
 // stage 층의 몬스터 생성. 10의 배수 = 보스, 5의 배수 = 정예, 50의 배수 = 심연 대군주(보스 강화판).
-// 능력치 배율 구성:
-//   s = stage-1 에 선형 증가 + q(6층 이후)의 거듭제곱 항 → 초반 완만, 중반 가속
-//   e(26층 이후) 에 1.02x 대 지수 → 후반 지수 성장
-//   m = 50층마다 ×1.8(HP)/×1.5(공)/×1.55(방) 계단 상승, boss50 이면 추가 배율
+// 능력치 배율 구성 (목표: 스킵 모드로 1000층까지 약 5시간):
+//   s = stage-1 에 선형 증가 + q(6층 이후)의 거듭제곱 항. HP 지수 2.72 · 공격 2.0 · 방어 1.6
+//   지수(1.02^x)·50층 계단 배율은 쓰지 않는다 (1000층이 불가능해지고 난이도가 튀었음). boss50 층만 추가 배율
+//   골드는 goldScale(stage) 로 후반일수록 더 많이 준다. m(50층마다 +1)은 골드 기본값에만 쓴다
 // base = [HP, 공, 방] 종류별 기본값. 월드 mult 가 최종 능력치·골드에 곱해진다.
 function makeMonster(stage) {
   const W = curWorld();
   const boss = stage % 10 === 0, elite = !boss && stage % 5 === 0, boss50 = stage % 50 === 0;
-  const s = stage - 1, m = Math.floor(stage / 50), e = Math.max(0, stage - 25), q = Math.max(0, s - 5);
-  const hpS = (1 + 0.22 * s + 0.085 * Math.pow(q, 1.55)) * Math.pow(1.024, e) * Math.pow(1.80, m) * (boss50 ? 1.35 : 1);
-  const atkS = (1 + 0.14 * s + 0.038 * Math.pow(q, 1.32)) * Math.pow(1.018, e) * Math.pow(1.50, m) * (boss50 ? 1.22 : 1);
-  const defS = (1 + 0.15 * s + 0.045 * Math.pow(q, 1.36)) * Math.pow(1.020, e) * Math.pow(1.55, m) * (boss50 ? 1.22 : 1);
+  const s = stage - 1, m = Math.floor(stage / 50), q = Math.max(0, s - 5);
+  const hpS = (1 + 0.22 * s + 0.085 * Math.pow(q, 2.72)) * (boss50 ? 1.35 : 1);
+  const atkS = (1 + 0.14 * s + 0.038 * Math.pow(q, 2.0)) * (boss50 ? 1.22 : 1);
+  const defS = (1 + 0.15 * s + 0.045 * Math.pow(q, 1.6)) * (boss50 ? 1.22 : 1);
   let base, name, icon, type, gold, bossInfo = null;
   if (boss) {
     base = [320, 22, 14]; gold = Math.floor(220 + 35 * stage + 400 * m);
@@ -560,7 +564,7 @@ function makeMonster(stage) {
     [name, icon, type] = W.normal[(stage - 1) % W.normal.length];
   }
   const k = W.mult || 1, hp = Math.floor(base[0] * hpS * k);
-  return { name, icon, type, isBoss: boss, isElite: elite, is50: boss50, hp, maxHp: hp, atk: Math.floor(base[1] * atkS * k), def: Math.floor(base[2] * defS * k), gold: Math.floor(gold * k), bossWeapon: bossInfo?.[2], bossArmor: bossInfo?.[3], sprite: bossInfo?.[5] };
+  return { name, icon, type, isBoss: boss, isElite: elite, is50: boss50, hp, maxHp: hp, atk: Math.floor(base[1] * atkS * k), def: Math.floor(base[2] * defS * k), gold: Math.floor(gold * k * goldScale(stage)), bossWeapon: bossInfo?.[2], bossArmor: bossInfo?.[3], sprite: bossInfo?.[5] };
 }
 // 몬스터가 받는 피해: raw × 300/(300+유효방어). ign = 방어 관통 %(최대 90%). 최소 1.
 // heroTaken: 영웅이 받는 피해 = raw × (1 - 방어 감소율). 최소 1.
@@ -826,7 +830,7 @@ function enhanceInfo(e) {
 function enhanceTry(kind) {
   const e = S.hero[kind], info = enhanceInfo(e);
   if (isMaxed(e) || S.hero.gold < info.cost) return null;
-  S.hero.gold -= info.cost;
+  S.hero.gold -= info.cost; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + info.cost; S.achievements.enhances = (S.achievements.enhances || 0) + 1;
   const ok = Math.random() * 100 < info.final;
   let gain = 0;
   withHpDelta(() => {
@@ -874,7 +878,7 @@ function engrave(cat, id) {
   if (!c?.unlocked || c.engraveLv >= 10) return 'na';
   const cost = engraveCost(e.grade, c.engraveLv);
   if (S.hero.gold < cost) return cost;
-  withHpDelta(() => { S.hero.gold -= cost; c.engraveLv++; });
+  withHpDelta(() => { S.hero.gold -= cost; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + cost; c.engraveLv++; });
   save(); return true;
 }
 // 골드가 허락하는 한 '가장 싼 각인'부터 반복 (최대한 많은 횟수). 각인 횟수 반환.
@@ -906,7 +910,7 @@ function excavate(n) {
   if (S.hero.gold < cost) return { err: 'gold', cost };
   const lines = {}; let refund = 0;
   withHpDelta(() => {
-    S.hero.gold -= cost;
+    S.hero.gold -= cost; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + cost;
     for (let i = 0; i < n; i++) {
       let r = Math.random() * 100, g = '일반';
       for (const [gr, p] of RELIC_RATES) { r -= p; if (r < 0) { g = gr; break; } }
@@ -1962,5 +1966,5 @@ function fxChest(canvasId, grade, sold, multi) {
 
 // 다른 모듈(store/battle/actions/UI)에서 쓰는 전부를 한 번에 내보낸다.
 export {
-  HERO_ATLAS, HERO_ATLAS_URI, SAVE_KEY, GRADES, GRADE_COLOR, GRADE_CLASS, GRADE_ALIAS, rankOf, TRAIN, CHEST_LV, EQUIP, SELL, SKILL_REFUND, SKILLS, PET_TYPES, PET_BY_ID, COSTUMES, ACHIEVEMENTS, RAID_BOSSES, CODEX_REWARDS, SKILL_ICON_MOD, SKILL_BY_NAME, REROLL_COST, OPT_RANKS, OPT_TYPES, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, CODEX_ENGRAVE_BASE, SKILL_CODEX_PCT, CODEX, STAT_DESC, STAT_SHORT, RELICS, RELIC_RATES, NORMAL_MONSTERS, ELITE_MONSTERS, BOSS_MONSTERS, SWORD_POOL, ARMOR_POOL, ITEM_ICON_MOD, WORLDS, r1, fmt, rint, pick, newEquip, newSkill, defaultState, S, save, load, sanitize, unlockCodex, codexBonus, relicBonus, runeSetTier, runeBonus, costumeBonus, codexRewardBonus, petBonus, totalSteps, equipBonus, stats, maxHp, dmgReduction, withHpDelta, trainCost, buyTrain, curWorld, makeMonster, monsterTaken, heroTaken, ownedSkill, skillEst, basicAttack, castSkill, rollOption, optText, sortedSkills, rollGrade, getChestMultiPulls, addChestExp, rewardText, grantReward, openOne, STAR_NAMES, isMaxed, canRankUp, rankUpTarget, rankUpCost, doRankUp, canInfuseRainbow, doInfuseRainbow, enhanceStatus, nextStepLabel, starBadge, stepUp, enhanceInfo, enhanceTry, synthRune, synthAll, grantRunes, engraveCost, engrave, engraveAll, codexTotal, codexCount, excavate, grid, R, shadow, prep, MON, DRAGON, drawDragon, drawMonster, monsterAnim, MON_SPRITES, drawPet, SWORD_STYLE, drawSwordIcon, ARMOR_ROWS, ARMOR_PAL, drawArmorIcon, has, skillKind, drawSkillIcon, drawRelicIcon, drawItemIcon, drawTitleBackdrop, drawBattleBackdrop, drawForgeBackdrop, heroImg, heroReady, heroViews, HERO_FPS, HeroView, HERO_BLADE, AURA_FX, drawWeaponAura, mountCostumePreview, heroLast, heroTick, drawFallbackHero, PAL, gradePal, skillPal, FX, BFX, battleAnchors, sp, fxHeroSlash, fxEnemyHit, fxBossBreath, fxPotion, fxVictory, fxHeroDeath, fxRunIn, projectile, SKILL_FX, fxSkill, FFX, forgeAnchor, fxForgeTap, fxForgeSuccess, fxForgeFail, fxChest, SKILL_PAL_MOD,
+  HERO_ATLAS, HERO_ATLAS_URI, SAVE_KEY, GRADES, GRADE_COLOR, GRADE_CLASS, GRADE_ALIAS, rankOf, TRAIN, CHEST_LV, EQUIP, SELL, SKILL_REFUND, SKILLS, PET_TYPES, PET_BY_ID, COSTUMES, ACHIEVEMENTS, RAID_BOSSES, CODEX_REWARDS, SKILL_ICON_MOD, SKILL_BY_NAME, REROLL_COST, OPT_RANKS, OPT_TYPES, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, CODEX_ENGRAVE_BASE, SKILL_CODEX_PCT, CODEX, STAT_DESC, STAT_SHORT, RELICS, RELIC_RATES, NORMAL_MONSTERS, ELITE_MONSTERS, BOSS_MONSTERS, SWORD_POOL, ARMOR_POOL, ITEM_ICON_MOD, WORLDS, r1, fmt, rint, pick, newEquip, newSkill, defaultState, S, save, load, sanitize, unlockCodex, codexBonus, relicBonus, runeSetTier, runeBonus, costumeBonus, codexRewardBonus, petBonus, totalSteps, equipBonus, stats, maxHp, dmgReduction, withHpDelta, trainCost, buyTrain, curWorld, makeMonster, monsterTaken, heroTaken, goldScale, raidGold, ownedSkill, skillEst, basicAttack, castSkill, rollOption, optText, sortedSkills, rollGrade, getChestMultiPulls, addChestExp, rewardText, grantReward, openOne, STAR_NAMES, isMaxed, canRankUp, rankUpTarget, rankUpCost, doRankUp, canInfuseRainbow, doInfuseRainbow, enhanceStatus, nextStepLabel, starBadge, stepUp, enhanceInfo, enhanceTry, synthRune, synthAll, grantRunes, engraveCost, engrave, engraveAll, codexTotal, codexCount, excavate, grid, R, shadow, prep, MON, DRAGON, drawDragon, drawMonster, monsterAnim, MON_SPRITES, drawPet, SWORD_STYLE, drawSwordIcon, ARMOR_ROWS, ARMOR_PAL, drawArmorIcon, has, skillKind, drawSkillIcon, drawRelicIcon, drawItemIcon, drawTitleBackdrop, drawBattleBackdrop, drawForgeBackdrop, heroImg, heroReady, heroViews, HERO_FPS, HeroView, HERO_BLADE, AURA_FX, drawWeaponAura, mountCostumePreview, heroLast, heroTick, drawFallbackHero, PAL, gradePal, skillPal, FX, BFX, battleAnchors, sp, fxHeroSlash, fxEnemyHit, fxBossBreath, fxPotion, fxVictory, fxHeroDeath, fxRunIn, projectile, SKILL_FX, fxSkill, FFX, forgeAnchor, fxForgeTap, fxForgeSuccess, fxForgeFail, fxChest, SKILL_PAL_MOD,
 };

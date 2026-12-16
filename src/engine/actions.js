@@ -81,7 +81,7 @@ export function moveSlot(i, d) { const eq = S.hero.equippedSkills, j = i + d; if
 export function doReroll(name) {
   const sk = ownedSkill(name), cost = REROLL_COST[sk.grade];
   if (S.hero.gold < cost) return alert(`골드가 부족합니다! (옵션 재조정 비용: ${fmt(cost)}G)`);
-  S.hero.gold -= cost; sk.specialOption = rollOption(); save(); refresh();
+  S.hero.gold -= cost; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + cost; sk.specialOption = rollOption(); save(); refresh();
 }
 
 // ----- 대장간 -----
