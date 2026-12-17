@@ -16,6 +16,7 @@ import { cycleVolume, sfxVolume } from '../engine/sfx.js';
 import { syncBgmVolume } from '../engine/bgm.js';
 import { PD } from '../engine/pd.js';
 import { patchSeen, markPatchSeen } from '../patchnotes.js';
+import { spinInfo } from '../engine/roulette.js';
 import { Canvas, ItemIcon, GradeTag, OptPill, TierBadge, SetRows, gcol, swordTitle, armorTitle } from './common.jsx';
 import { SortBar, openReroll } from './modals/CoreModals.jsx';
 import { hasUnclaimedAchievements } from './modals/AchievementsModal.jsx';
@@ -58,6 +59,7 @@ export function TopBar() {
         <div className="chip" style={{ color: 'var(--gold)' }}>🪙 {fmt(h.gold)}G</div>
         <div className="chip" style={{ color: '#70a1ff' }}>🗝️ {h.keys}개</div>
         <div className="chip" style={{ color: 'var(--pink)' }}>🌈 조각 {h.rainbowShards || 0}개</div>
+        {(h.tickets || 0) > 0 && <div className="chip" style={{ color: 'var(--cyan)' }}>🎫 강화권 {fmt(h.tickets)}장</div>}
         <div className="chip" style={{ color: 'var(--cyan)' }}>🏰 Stage {S.stage} / {S.maxStage}</div>
         <button className="chip" type="button" style={{ cursor: 'pointer', color: 'var(--text)' }} title={`소리 ${Math.round(sfxVolume() * 100)}%`} onClick={() => { cycleVolume(); syncBgmVolume(); refresh(); }}>{volIcon()}</button>
       </div>
@@ -157,6 +159,7 @@ export function MenuScene() {
           <StageBar />
           <div className="menu-grid">
             <MenuBtn n={1} cls="orange" wide main="⚔️ 던전 입장 [Enter]" sub={`Stage ${s} - ${desc}${s >= 50 ? ` · 심연각성 Lv.${m}` : ''}${s < S.maxStage ? ' · 🔁 반복사냥 (골드 80%)' : ''}`} onClick={startBattle} />
+            <MenuBtn n="🎡" cls="purple" wide main={<>🎡 일일 룰렛{spinInfo().free && <span className="red-dot">!</span>}</>} sub={`${spinInfo().free ? '오늘 무료 회전 가능' : '무료 회전 완료 · 열쇠로 추가 회전 가능'} · 연속 출석 ${spinInfo().streak}일`} onClick={() => openModal('roulette')} />
             <MenuBtn n="★" cls="gold" wide main="💪 영웅 훈련소 (골드로 7대 스탯 영구 강화)" sub="공격력 · 방어력 · 드랍률 · 치확 · 치피 · 최대체력 · 보스피해(최대 Lv.1000)" onClick={() => openModal('stats')} />
             <MenuBtn n={2} cls="gold" main="📦 소환 상자 (검 · 방어구 · 스킬)" sub={`상자 Lv.${S.chestLevel}/10 · 보유 열쇠 🗝️${fmt(h.keys)}`} onClick={() => openModal('chest')} />
             <MenuBtn n={3} main="🔨 초월 대장간 (검 · 방어구)" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge()} />
@@ -256,7 +259,8 @@ export function BattleScene() {
 export function ForgeScene() {
   const k = S.forgeTarget, e = S.hero[k], info = enhanceInfo(e), max = isMaxed(e), busy = UI.forgeBusy;
   const cur = equipBonus(k), nxt = max ? cur : (() => { const c = structuredClone(e); stepUp(c); return equipBonus(k, c); })();
-  const dis = busy || max || S.hero.gold < info.cost;
+  const tickets = S.hero.tickets || 0;
+  const dis = busy || max || (!tickets && S.hero.gold < info.cost);
   return (
     <section className={scene('scene-forge')} id="scene-forge">
       <div className="sub-head">🔨 고대 룬 & 초월 대장간 (TRANSCEND FORGE)<button className="btn" onClick={() => switchScene('scene-menu')}>🏠 마을 광장으로 복귀 [ESC]</button></div>
@@ -279,7 +283,7 @@ export function ForgeScene() {
           <div className="finfo">
             <div className="r"><span>현재 강화 단계:</span><b style={{ color: 'var(--cyan)' }}>{enhanceStatus(e)} → {nextStepLabel(e)}</b></div>
             <div className="r"><span>현재 → 다음 보너스:</span><b style={{ color: 'var(--green)' }}>+{fmt(nxt)} {max ? '(최대치 도달)' : '(초월 강화 상승)'}</b></div>
-            <div className="r"><span>1회 강화 비용:</span><b style={{ color: 'var(--gold)' }}>{max ? '-' : fmt(info.cost) + ' Gold'}</b></div>
+            <div className="r"><span>1회 강화 비용:</span><b style={{ color: 'var(--gold)' }}>{max ? '-' : tickets ? `🎫 강화권 1장 (보유 ${fmt(tickets)}장)` : fmt(info.cost) + ' Gold'}</b></div>
             <div className="r"><span>실패 보정 (장인의 기운):</span><b style={{ color: 'var(--green)' }}>+{e.pityBonus.toFixed(1)}%</b></div>
             <div>최종 성공 확률 (기본 + 실패 보정):</div>
             <div className="rate-bar"><div style={{ width: `${max ? 100 : info.final}%` }} /><span>{max ? 'MAX' : `${info.final.toFixed(1)}% (기본 ${info.base.toFixed(1)}% + 보정 ${e.pityBonus.toFixed(1)}%)`}</span></div>

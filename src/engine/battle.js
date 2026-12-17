@@ -8,7 +8,7 @@
 // 게임 데이터(S)를 바꾼 뒤에는 refresh() 로 화면 갱신, 보상·진행이 확정되면 save() 로 저장.
 import {
   S, save, stats, makeMonster, basicAttack, castSkill, heroTaken, ownedSkill, unlockCodex, grantRunes, withHpDelta,
-  fmt, FX, PET_BY_ID, RAID_BOSSES, raidGold, drawBattleBackdrop, drawMonster, monsterAnim,
+  fmt, FX, PET_BY_ID, RAID_BOSSES, raidGold, petAwaken, drawBattleBackdrop, drawMonster, monsterAnim,
   fxHeroSlash, fxSkill, fxPotion, fxEnemyHit, fxBossBreath, fxVictory, fxHeroDeath, fxRunIn,
 } from './core.js';
 import { UI, refresh, log, openModal, closeModal } from './store.js';
@@ -256,8 +256,9 @@ function petSupport(silent) {
   const id = S.hero.pets?.equipped, p = id && PET_BY_ID[id], def = id && PET_SUPPORT[id];
   if (!p || !def) return false;
   const lv = S.hero.pets.owned[id]?.level || 1, st = stats(), mon = S.battle.monster, h = S.hero;
-  const dmg = def.dmg ? Math.floor(st.atk * def.dmg(lv)) : 0;
-  const heal = def.healMax ? Math.floor(st.maxHp * def.healMax(lv)) : def.healDmg ? Math.floor(dmg * def.healDmg) : 0;
+  const am = petAwaken(S.hero.pets.owned[id]); // 🌈 펫 각성: 별 하나당 지원 스킬 위력 +6%
+  const dmg = def.dmg ? Math.floor(st.atk * def.dmg(lv) * am) : 0;
+  const heal = def.healMax ? Math.floor(st.maxHp * def.healMax(lv) * am) : def.healDmg ? Math.floor(dmg * def.healDmg) : 0;
   if (dmg) mon.hp = Math.max(0, mon.hp - dmg);
   if (heal) h.hp = Math.min(st.maxHp, h.hp + heal);
   if (def.defCut) mon.def = Math.floor(mon.def * (1 - def.defCut));

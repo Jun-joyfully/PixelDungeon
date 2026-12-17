@@ -7,9 +7,15 @@ import { Modal, gcol } from '../common.jsx';
 // type: 'skins' | 'auras' | 'circles'
 function buyCostume(type, id) {
   const item = COSTUMES[type].find(x => x.id === id);
-  if (!item || S.hero.gold < item.cost) return alert('골드가 부족합니다!');
-  S.hero.gold -= item.cost;
-  S.achievements.goldSpent = (S.achievements.goldSpent || 0) + item.cost;
+  if (!item) return;
+  if (item.shardCost) { // 🌈 무지개별 조각으로만 사는 한정품
+    if ((S.hero.rainbowShards || 0) < item.shardCost) return alert(`무지개별 조각이 부족합니다! (필요: ${item.shardCost}개)`);
+    S.hero.rainbowShards -= item.shardCost;
+  } else {
+    if (S.hero.gold < item.cost) return alert('골드가 부족합니다!');
+    S.hero.gold -= item.cost;
+    S.achievements.goldSpent = (S.achievements.goldSpent || 0) + item.cost;
+  }
   S.hero.costumes.owned.push(id);
   equipCostume(type, id);
   unlockCodex('costumes', id);
@@ -36,7 +42,7 @@ function CostumesModal() {
   return (
     <Modal id="costumes" width={720} title="🎭 영웅 코스튬 상점 & 외형 변경">
       <div className="strip">
-        <span>보유 골드: <b style={{ color: 'var(--gold)' }}>{fmt(S.hero.gold)}G</b> · 장착: <span style={{ color: 'var(--cyan)' }}>[{currentSkin.name}] / [{currentAura.name}] / [{currentCircle.name}]</span></span>
+        <span>보유 골드: <b style={{ color: 'var(--gold)' }}>{fmt(S.hero.gold)}G</b> · 🌈 조각 <b style={{ color: 'var(--pink)' }}>{S.hero.rainbowShards || 0}개</b> · 장착: <span style={{ color: 'var(--cyan)' }}>[{currentSkin.name}] / [{currentAura.name}] / [{currentCircle.name}]</span></span>
         <small style={{ color: 'var(--sub)' }}>보유한 모든 코스튬은 컬렉션 패시브(스탯+)가 영구 적용됩니다!</small>
       </div>
       <div className="tabs4" style={{ margin: '8px 0' }}>
@@ -51,7 +57,7 @@ function CostumesModal() {
           const bonusTxt = Object.entries(item.bonus || {}).map(([k, v]) => `${STAT_SHORT[k] || k} +${v}%`).join(' · ') || '기본 외형';
           const actBtn = equipped ? <button className="btn mini gold" disabled>장착 중</button>
             : owned ? <button className="btn mini cyan" onClick={() => equipCostume(curTab, item.id)}>장착하기</button>
-              : <button className="btn mini orange" disabled={S.hero.gold < item.cost} onClick={() => buyCostume(curTab, item.id)}>구매 ({fmt(item.cost)}G)</button>;
+              : <button className="btn mini orange" disabled={item.shardCost ? (S.hero.rainbowShards || 0) < item.shardCost : S.hero.gold < item.cost} onClick={() => buyCostume(curTab, item.id)}>{item.shardCost ? `구매 (🌈 ${item.shardCost}개)` : `구매 (${fmt(item.cost)}G)`}</button>;
           // 미리보기: 스킨 탭은 그 스킨만, 오라·마법진 탭은 지금 스킨에 그 효과만 입혀서 보여줌
           const pv = { skin: curTab === 'skins' ? item.id : c.skin, aura: curTab === 'auras' ? item.id : 'aura_none', circle: curTab === 'circles' ? item.id : 'circle_none' };
           return (
@@ -64,7 +70,7 @@ function CostumesModal() {
               <small style={{ color: 'var(--sub)', minHeight: 28 }}>{item.desc}</small>
               <div style={{ color: 'var(--green)', fontSize: '.72rem', fontWeight: 'bold' }}>효과: {bonusTxt}</div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
-                <span style={{ color: 'var(--gold)', fontSize: '.76rem' }}>{item.cost > 0 ? fmt(item.cost) + 'G' : '기본'}</span>
+                <span style={{ color: 'var(--gold)', fontSize: '.76rem' }}>{item.shardCost ? `🌈 조각 ${item.shardCost}개` : item.cost > 0 ? fmt(item.cost) + 'G' : '기본'}</span>
                 {actBtn}
               </div>
             </div>

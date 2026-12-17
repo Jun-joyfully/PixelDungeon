@@ -103,7 +103,7 @@ const PET_BY_ID = Object.fromEntries(PET_TYPES.map(p => [p.id, p]));
 
 // 2. 코스튬 상점 데이터 (골드 소모처)
 // bonus 키는 stats() 가 읽는 퍼센트/수치 보너스 (atkPct, hpPct, allPct, goldPct ...).
-// 장착한 것만 bonus 가 적용되고, cost>0 인 코스튬은 보유만 해도 공격·체력 +1% 씩 (costumeBonus).
+// 장착한 것만 bonus 가 적용되고, cost>0 (또는 shardCost>0: 무지개별 조각으로 사는 한정품) 인 코스튬은 보유만 해도 공격·체력 +1% 씩 (costumeBonus).
 const COSTUMES = {
   skins: [
     { id: 'skin_default', name: '방랑 모험가', grade: '일반', cost: 0, desc: '기본 가죽 로브와 두건을 두른 모험가의 모습입니다.', bonus: {} },
@@ -111,6 +111,7 @@ const COSTUMES = {
     { id: 'skin_paladin', name: '백은의 성기사', grade: '영웅', cost: 150000, desc: '성스러운 성광의 가호를 받는 고귀한 판금 갑주입니다.', bonus: { defPct: 12, hpPct: 15 } },
     { id: 'skin_blood_slayer', name: '혈월의 광전사', grade: '전설', cost: 450000, desc: '붉은 달의 힘으로 한계를 돌파하는 학살자의 외형입니다.', bonus: { atkPct: 16, bossDmg: 25 } },
     { id: 'skin_celestial', name: '창공의 천상 기사', grade: '신화', cost: 1200000, desc: '천상의 빛으로 빚어낸 전설적인 신들의 의복입니다.', bonus: { allPct: 12, goldPct: 35 } },
+    { id: 'skin_rainbow', name: '🌈 무지개별 수호자', grade: '신화', cost: 0, shardCost: 20, desc: '무지개별 조각으로만 얻을 수 있는 한정 의복. 전신이 일곱 빛깔로 물듭니다.', bonus: { allPct: 8 } },
   ],
   auras: [
     { id: 'aura_none', name: '오라 없음', cost: 0, desc: '무기에 별도의 기운이 감돌지 않습니다.', bonus: {} },
@@ -118,6 +119,7 @@ const COSTUMES = {
     { id: 'aura_frost', name: '❄️ 만년설 빙결 오라', grade: '영웅', cost: 80000, desc: '서릿발과 냉기가 적의 숨통을 조입니다.', bonus: { critRate: 5 } },
     { id: 'aura_holy', name: '✨ 황금 성광 오라', grade: '전설', cost: 250000, desc: '찬란한 신성 광채가 무기를 감쌉니다.', bonus: { skillPct: 10 } },
     { id: 'aura_void', name: '🌌 공허의 암흑 오라', grade: '신화', cost: 700000, desc: '시공간을 왜곡하는 암흑 성운이 소용돌이칩니다.', bonus: { bossDmg: 20, atkPct: 8 } },
+    { id: 'aura_rainbow', name: '🌈 무지개별 오라', grade: '신화', cost: 0, shardCost: 12, desc: '무지개별 조각으로만 얻을 수 있는 한정 오라. 칼날에서 일곱 빛깔 불씨가 피어오릅니다.', bonus: { critDmg: 30 } },
   ],
   circles: [
     { id: 'circle_none', name: '마법진 없음', cost: 0, desc: '발밑에 마법진이 전개되지 않습니다.', bonus: {} },
@@ -298,6 +300,8 @@ function defaultState() {
       skills: [newSkill('화염 강타')], equippedSkills: ['화염 강타'], autoCast: true,
       runeCounts: { power: Array(9).fill(0), vitality: Array(9).fill(0), guard: Array(9).fill(0) },
       rainbowShards: 0,
+      tickets: 0,          // 🎫 무료 강화권: 대장간 강화 1회를 골드 대신 한 장으로 (일일 룰렛에서 획득)
+      runeResonance: 0,    // 🌈 룬 공명 레벨 0~10: 룬 스탯 +1.5%/레벨 (무지개별 조각으로 올림)
       costumes: { owned: ['skin_default', 'aura_none', 'circle_none'], skin: 'skin_default', aura: 'aura_none', circle: 'circle_none' },
       pets: { owned: {}, equipped: null },
     },
@@ -306,6 +310,7 @@ function defaultState() {
     codexRewards: {},
     achievements: { kills: 0, enhances: 0, goldSpent: 0, raids: 0, claimed: {} },
     relics: {},
+    roulette: { last: '', streak: 0, extraDay: '', extraUsed: 0 }, // 일일 룰렛: 마지막 무료 회전 날짜·연속 출석·오늘 추가 회전 횟수
     eventBuff: { atkPct: 0, atkFloors: 0, goldX: 1, goldFights: 0 }, // 랜덤 이벤트 버프 (축복의 샘: 공격력 %·남은 층 / 행운의 클로버: 골드 배수·남은 전투)
     stage: 1, maxStage: 1, repeatStage: null, world: 'normal', battleSpeed: 1, forgeTarget: 'sword',
     battle: { inBattle: false, isRaid: false, raidTurnsLeft: 15, monster: null, turn: 1, isPlayerTurn: true },
@@ -350,6 +355,8 @@ function sanitize() {
   h.runeCounts = h.runeCounts || {};
   for (const t of RUNE_TYPES) { const a = h.runeCounts[t.id]; h.runeCounts[t.id] = Array.from({ length: 9 }, (_, i) => (a && a[i]) | 0); }
   h.rainbowShards = Math.max(0, h.rainbowShards | 0);
+  h.tickets = Math.max(0, h.tickets | 0);
+  h.runeResonance = Math.min(10, Math.max(0, h.runeResonance | 0));
   // Remove retired cosmetic settings from older saves.
   delete h.appearance;
   h.costumes = h.costumes || { owned: ['skin_default', 'aura_none', 'circle_none'], skin: 'skin_default', aura: 'aura_none', circle: 'circle_none' };
@@ -359,6 +366,7 @@ function sanitize() {
   if (!h.costumes.circle) h.costumes.circle = 'circle_none';
   h.pets = h.pets || { owned: {}, equipped: null };
   if (!h.pets.owned) h.pets.owned = {};
+  for (const o of Object.values(h.pets.owned)) o.star = Math.min(5, Math.max(0, o.star | 0));
   S.achievements = S.achievements || { kills: 0, enhances: 0, goldSpent: 0, raids: 0, claimed: {} };
   if (!S.achievements.claimed) S.achievements.claimed = {};
   S.codexRewards = S.codexRewards || {};
@@ -366,6 +374,7 @@ function sanitize() {
   S.chestExp = S.chestExp | 0;
   S.codex = { swords: {}, armors: {}, skills: {}, monsters: {}, pets: {}, costumes: {}, ...(S.codex || {}) };
   S.relics = S.relics || {};
+  S.roulette = { ...def.roulette, ...(S.roulette || {}) };
   S.eventBuff = { ...def.eventBuff, ...(S.eventBuff || {}) };
   for (const k of ['atkPct', 'atkFloors', 'goldFights']) S.eventBuff[k] = Math.max(0, S.eventBuff[k] | 0);
   S.eventBuff.goldX = Math.max(1, Number(S.eventBuff.goldX) || 1);
@@ -414,6 +423,8 @@ function runeSetTier() {
 function runeBonus() {
   const b = { atk: 0, hp: 0, def: 0, fin: 0 };
   for (const t of RUNE_TYPES) S.hero.runeCounts[t.id].forEach((n, i) => { b[t.key] += n * Math.floor(t.base * RUNE_TIERS[i].mult); });
+  const res = 1 + 0.015 * (S.hero.runeResonance || 0); // 🌈 룬 공명: 룬 스탯(세트 효과 제외) +1.5%/레벨
+  for (const k of ['atk', 'hp', 'def']) b[k] = Math.floor(b[k] * res);
   const T = runeSetTier();
   for (let i = 0; i <= T; i++) { const s = RUNE_SETS[i]; b.hp += s.hp; b.atk += s.atk; b.def += s.def; b.fin += s.fin; }
   return b;
@@ -430,7 +441,7 @@ function costumeBonus() {
   });
   (c.owned || []).forEach(id => {
     const it = [...COSTUMES.skins, ...COSTUMES.auras, ...COSTUMES.circles].find(x => x.id === id);
-    if (it && it.cost > 0) {
+    if (it && (it.cost > 0 || it.shardCost > 0)) {
       b.atkPct = (b.atkPct || 0) + 1;
       b.hpPct = (b.hpPct || 0) + 1;
     }
@@ -450,14 +461,16 @@ function codexRewardBonus() {
 }
 
 // 펫 동행 패시브 스탯
+// 🌈 펫 각성 배율: 별(★) 하나당 동행 효과·지원 스킬 위력 +6%
+const petAwaken = (o) => 1 + 0.06 * Math.min(5, (o && o.star) | 0);
 function petBonus() {
   const b = { atkPct: 0, hpPct: 0, defPct: 0 };
   const ep = S.hero.pets?.equipped;
   if (ep && S.hero.pets.owned[ep]) {
-    const lv = S.hero.pets.owned[ep].level || 1;
-    b.atkPct += lv * 1.5;
-    b.hpPct += lv * 2.0;
-    b.defPct += lv * 1.0;
+    const lv = S.hero.pets.owned[ep].level || 1, am = petAwaken(S.hero.pets.owned[ep]);
+    b.atkPct += lv * 1.5 * am;
+    b.hpPct += lv * 2.0 * am;
+    b.defPct += lv * 1.0 * am;
   }
   return b;
 }
@@ -540,7 +553,9 @@ function buyTrain(key, n) {
 // 층이 높을수록 골드를 더 주는 배율
 const goldScale = (stage) => 1 + stage / 200;
 // 레이드 골드 보상: 현재 최고층 일반 몬스터 골드의 goldMult 배 (고정 금액이면 초반에 너무 컸음)
-const raidGold = (b) => Math.floor((28 + 6.5 * S.maxStage + 45 * Math.floor(S.maxStage / 50)) * goldScale(S.maxStage) * b.goldMult);
+// 현재 최고층 일반 몬스터 한 마리의 골드 (룰렛·레이드 보상 기준값, 골드 보너스 미반영)
+const normalGold = () => Math.floor((28 + 6.5 * S.maxStage + 45 * Math.floor(S.maxStage / 50)) * goldScale(S.maxStage));
+const raidGold = (b) => normalGold() * b.goldMult;
 const curWorld = () => WORLDS.find(w => w.id === S.world) || WORLDS[0];
 // stage 층의 몬스터 생성. 10의 배수 = 보스, 5의 배수 = 정예, 50의 배수 = 심연 대군주(보스 강화판).
 // 능력치 배율 구성 (목표: 스킵 모드로 1000층까지 약 5시간):
@@ -608,9 +623,11 @@ function castSkill(sk, mon) {
   return { dmg, crit, heal, cdCut };
 }
 // 무작위 특수 옵션 하나 생성: OPT_RANKS 확률로 랭크, 종류는 균등, 수치는 랭크 범위 내 균등. 반환 { type, rank, value }
-function rollOption() {
-  let r = Math.random() * 100, ri = 0;
-  for (let i = 0; i < OPT_RANKS.length; i++) { r -= OPT_RANKS[i][1]; if (r < 0) { ri = i; break; } ri = i; }
+// minRank: 'S' 이면 S·SS 만 (원래 확률 7.5 : 2.5 비율 그대로) — 무지개별 조각 확정 재조정에서 사용
+function rollOption(minRank) {
+  const from = minRank ? OPT_RANKS.findIndex(x => x[0] === minRank) : 0;
+  let r = Math.random() * OPT_RANKS.slice(from).reduce((a, x) => a + x[1], 0), ri = from;
+  for (let i = from; i < OPT_RANKS.length; i++) { r -= OPT_RANKS[i][1]; if (r < 0) { ri = i; break; } ri = i; }
   const type = pick(Object.keys(OPT_TYPES)), [a, b] = OPT_TYPES[type].r[ri];
   return { type, rank: OPT_RANKS[ri][0], value: rint(a, b) };
 }
@@ -833,9 +850,11 @@ function enhanceInfo(e) {
 // 불가(최대·골드 부족)면 null. 실패 시 pityBonus += max(3, 실패확률×0.22). save() 호출.
 // 반환 { ok, cost, gain(이번에 오른 보정치), pity, status }
 function enhanceTry(kind) {
-  const e = S.hero[kind], info = enhanceInfo(e);
-  if (isMaxed(e) || S.hero.gold < info.cost) return null;
-  S.hero.gold -= info.cost; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + info.cost; S.achievements.enhances = (S.achievements.enhances || 0) + 1;
+  const e = S.hero[kind], info = enhanceInfo(e), ticket = (S.hero.tickets || 0) > 0; // 🎫 강화권이 있으면 골드 대신 먼저 쓴다
+  if (isMaxed(e) || (!ticket && S.hero.gold < info.cost)) return null;
+  if (ticket) S.hero.tickets--;
+  else { S.hero.gold -= info.cost; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + info.cost; }
+  S.achievements.enhances = (S.achievements.enhances || 0) + 1;
   const ok = Math.random() * 100 < info.final;
   let gain = 0;
   withHpDelta(() => {
@@ -843,7 +862,7 @@ function enhanceTry(kind) {
     else { gain = r1(Math.max(3.0, (100 - info.final) * 0.22)); e.pityBonus = Math.min(100, r1(e.pityBonus + gain)); }
   });
   save();
-  return { ok, cost: info.cost, gain, pity: e.pityBonus, status: enhanceStatus(e) };
+  return { ok, cost: info.cost, ticket, gain, pity: e.pityBonus, status: enhanceStatus(e) };
 }
 
 // --- 룬 ---
@@ -1500,6 +1519,7 @@ const AURA_FX = {
   aura_frost: { glow: '#7fefff', cols: ['#ffffff', '#c7f9ff', '#7fefff', '#3fb8d8'] },
   aura_holy: { glow: '#fffa65', cols: ['#ffffff', '#fff6b0', '#fffa65', '#f5b942'] },
   aura_void: { glow: '#c56cf0', cols: ['#ffb8e0', '#ff5e97', '#c56cf0', '#6c2a9c', '#2d1144'] },
+  aura_rainbow: { glow: '#ffd6f5', cols: ['#ffffff'] },
 };
 // 0~1 사이 고정 난수 (같은 n 이면 항상 같은 값 → 파티클 상태를 저장하지 않아도 됨)
 function hash01(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -1534,6 +1554,8 @@ function drawWeaponAura(ctx, aura, seg, t, k = 1) {
       if (tw > 0.7) { const c = fx.cols[1 + i % 3]; px(x - 1, y, c); px(x + 1, y, c); px(x, y - 1, c); px(x, y + 1, c); }
       if (tw > 0.92) { const c = fx.cols[3]; px(x - 2, y, c); px(x + 2, y, c); px(x, y - 2, c); px(x, y + 2, c); }
       if (tw > 0.3) px(x, y, fx.cols[0]);
+    } else if (aura === 'aura_rainbow') { // 무지개: 화염처럼 피어오르며 색상이 계속 돈다
+      px(bx + Math.sin(ph * 9 + i) * 1.5 * k, by - ph * 10 * k, `hsl(${Math.floor(ph * 200 + t * 90 + i * 26) % 360},95%,66%)`, ph < 0.35 ? 2 : 1);
     } else if (aura === 'aura_void') {
       const [cx, cy] = at(0.5), a = ph * Math.PI * 3 + i * 0.9, rad = (1 - ph) * (len * 0.6 + 4 * k);
       px(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.6, col(fx.cols.length), ph < 0.3 ? 2 : 1);
@@ -1664,7 +1686,11 @@ class HeroView {
         skin_blood_slayer: 'rgba(215, 30, 45, 0.38)',
         skin_celestial: 'rgba(255, 230, 120, 0.35)',
       }[c.skin];
-      if (skinCol) {
+      if (c.skin === 'skin_rainbow') { // 위에서 아래로 무지개 띠
+        const g = this.ctx.createLinearGradient(0, 0, 0, h);
+        ['#ff5e5e', '#ffb142', '#fffa65', '#2ed573', '#4deeea', '#a55eea'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+        this.ctx.globalAlpha = 0.42; this.ctx.fillStyle = g; this.ctx.fillRect(0, 0, w, h);
+      } else if (skinCol) {
         this.ctx.fillStyle = skinCol;
         this.ctx.fillRect(0, 0, w, h);
       }
@@ -1971,5 +1997,5 @@ function fxChest(canvasId, grade, sold, multi) {
 
 // 다른 모듈(store/battle/actions/UI)에서 쓰는 전부를 한 번에 내보낸다.
 export {
-  HERO_ATLAS, HERO_ATLAS_URI, SAVE_KEY, GRADES, GRADE_COLOR, GRADE_CLASS, GRADE_ALIAS, rankOf, TRAIN, CHEST_LV, EQUIP, SELL, SKILL_REFUND, SKILLS, PET_TYPES, PET_BY_ID, COSTUMES, ACHIEVEMENTS, RAID_BOSSES, CODEX_REWARDS, SKILL_ICON_MOD, SKILL_BY_NAME, REROLL_COST, OPT_RANKS, OPT_TYPES, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, CODEX_ENGRAVE_BASE, SKILL_CODEX_PCT, CODEX, STAT_DESC, STAT_SHORT, RELICS, RELIC_RATES, NORMAL_MONSTERS, ELITE_MONSTERS, BOSS_MONSTERS, SWORD_POOL, ARMOR_POOL, ITEM_ICON_MOD, WORLDS, r1, fmt, rint, pick, newEquip, newSkill, defaultState, S, save, load, sanitize, unlockCodex, codexBonus, relicBonus, runeSetTier, runeBonus, costumeBonus, codexRewardBonus, petBonus, totalSteps, equipBonus, stats, maxHp, dmgReduction, withHpDelta, trainCost, buyTrain, curWorld, makeMonster, monsterTaken, heroTaken, goldScale, raidGold, ownedSkill, skillEst, basicAttack, castSkill, rollOption, optText, sortedSkills, rollGrade, getChestMultiPulls, addChestExp, rewardText, grantReward, openOne, STAR_NAMES, isMaxed, canRankUp, rankUpTarget, rankUpCost, doRankUp, canInfuseRainbow, doInfuseRainbow, enhanceStatus, nextStepLabel, starBadge, stepUp, enhanceInfo, enhanceTry, synthRune, synthAll, grantRunes, engraveCost, engrave, engraveAll, codexTotal, codexCount, excavate, grid, R, shadow, prep, MON, DRAGON, drawDragon, drawMonster, monsterAnim, MON_SPRITES, drawPet, SWORD_STYLE, drawSwordIcon, ARMOR_ROWS, ARMOR_PAL, drawArmorIcon, has, skillKind, drawSkillIcon, drawRelicIcon, drawItemIcon, drawTitleBackdrop, drawBattleBackdrop, drawForgeBackdrop, heroImg, heroReady, heroViews, HERO_FPS, HeroView, HERO_BLADE, AURA_FX, drawWeaponAura, mountCostumePreview, heroLast, heroTick, drawFallbackHero, PAL, gradePal, skillPal, FX, BFX, battleAnchors, sp, fxHeroSlash, fxEnemyHit, fxBossBreath, fxPotion, fxVictory, fxHeroDeath, fxRunIn, projectile, SKILL_FX, fxSkill, FFX, forgeAnchor, fxForgeTap, fxForgeSuccess, fxForgeFail, fxChest, SKILL_PAL_MOD,
+  HERO_ATLAS, HERO_ATLAS_URI, SAVE_KEY, GRADES, GRADE_COLOR, GRADE_CLASS, GRADE_ALIAS, rankOf, TRAIN, CHEST_LV, EQUIP, SELL, SKILL_REFUND, SKILLS, PET_TYPES, PET_BY_ID, COSTUMES, ACHIEVEMENTS, RAID_BOSSES, CODEX_REWARDS, SKILL_ICON_MOD, SKILL_BY_NAME, REROLL_COST, OPT_RANKS, OPT_TYPES, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, CODEX_ENGRAVE_BASE, SKILL_CODEX_PCT, CODEX, STAT_DESC, STAT_SHORT, RELICS, RELIC_RATES, NORMAL_MONSTERS, ELITE_MONSTERS, BOSS_MONSTERS, SWORD_POOL, ARMOR_POOL, ITEM_ICON_MOD, WORLDS, r1, fmt, rint, pick, newEquip, newSkill, defaultState, S, save, load, sanitize, unlockCodex, codexBonus, relicBonus, runeSetTier, runeBonus, costumeBonus, codexRewardBonus, petBonus, totalSteps, equipBonus, stats, maxHp, dmgReduction, withHpDelta, trainCost, buyTrain, curWorld, makeMonster, monsterTaken, heroTaken, goldScale, normalGold, raidGold, petAwaken, ownedSkill, skillEst, basicAttack, castSkill, rollOption, optText, sortedSkills, rollGrade, getChestMultiPulls, addChestExp, rewardText, grantReward, openOne, STAR_NAMES, isMaxed, canRankUp, rankUpTarget, rankUpCost, doRankUp, canInfuseRainbow, doInfuseRainbow, enhanceStatus, nextStepLabel, starBadge, stepUp, enhanceInfo, enhanceTry, synthRune, synthAll, grantRunes, engraveCost, engrave, engraveAll, codexTotal, codexCount, excavate, grid, R, shadow, prep, MON, DRAGON, drawDragon, drawMonster, monsterAnim, MON_SPRITES, drawPet, SWORD_STYLE, drawSwordIcon, ARMOR_ROWS, ARMOR_PAL, drawArmorIcon, has, skillKind, drawSkillIcon, drawRelicIcon, drawItemIcon, drawTitleBackdrop, drawBattleBackdrop, drawForgeBackdrop, heroImg, heroReady, heroViews, HERO_FPS, HeroView, HERO_BLADE, AURA_FX, drawWeaponAura, mountCostumePreview, heroLast, heroTick, drawFallbackHero, PAL, gradePal, skillPal, FX, BFX, battleAnchors, sp, fxHeroSlash, fxEnemyHit, fxBossBreath, fxPotion, fxVictory, fxHeroDeath, fxRunIn, projectile, SKILL_FX, fxSkill, FFX, forgeAnchor, fxForgeTap, fxForgeSuccess, fxForgeFail, fxChest, SKILL_PAL_MOD,
 };

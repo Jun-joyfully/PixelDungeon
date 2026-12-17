@@ -83,6 +83,13 @@ export function doReroll(name) {
   if (S.hero.gold < cost) return alert(`골드가 부족합니다! (옵션 재조정 비용: ${fmt(cost)}G)`);
   S.hero.gold -= cost; S.achievements.goldSpent = (S.achievements.goldSpent || 0) + cost; sk.specialOption = rollOption(); save(); refresh();
 }
+// 🌈 무지개별 조각 2개로 S 이상 옵션 확정 재조정 (S 75% / SS 25%)
+export const GUARANTEED_REROLL_SHARDS = 2;
+export function doRerollGuaranteed(name) {
+  const sk = ownedSkill(name);
+  if ((S.hero.rainbowShards || 0) < GUARANTEED_REROLL_SHARDS) return alert(`무지개별 조각이 부족합니다! (필요: ${GUARANTEED_REROLL_SHARDS}개 / 보유: ${S.hero.rainbowShards || 0}개)`);
+  S.hero.rainbowShards -= GUARANTEED_REROLL_SHARDS; sk.specialOption = rollOption('S'); save(); refresh();
+}
 
 // ----- 대장간 -----
 const READY = '🔨 모루가 준비되었습니다. 강화를 시도해 보세요!';
@@ -96,11 +103,11 @@ function hammerTap() { const hm = document.getElementById('forge-hammer'); hm.cl
 // 망치질 3번(150ms 간격) 연출 → core.enhanceTry(성공 판정·비용 차감·저장) → 결과를 기록·배너·이펙트로 표시 → 잠금 해제
 export async function forgeOnce() {
   if (UI.forgeBusy) return; const k = S.forgeTarget, e = S.hero[k], info = enhanceInfo(e);
-  if (isMaxed(e) || S.hero.gold < info.cost) return;
+  if (isMaxed(e) || (!S.hero.tickets && S.hero.gold < info.cost)) return;
   UI.forgeBusy = true; refresh();
   for (const t of ['🔨 땅!', '🔨 땅! 땅!', '🔥 땅! 땅! 땅!']) { setBanner(t, 'tapping'); hammerTap(); await wait(150); }
   const r = enhanceTry(k);
-  if (r.ok) { ticker('var(--green)', '✨ [성공]', `${r.status} 달성! (-${fmt(r.cost)}G)`); setBanner(`✨ 땅땅땅! 강화 성공! → ${r.status}`, 'success'); fxForgeSuccess(false); FX.shake('forge-altar', 180, 6); }
+  if (r.ok) { ticker('var(--green)', '✨ [성공]', `${r.status} 달성! (${r.ticket ? '🎫 -1장' : '-' + fmt(r.cost) + 'G'})`); setBanner(`✨ 땅땅땅! 강화 성공! → ${r.status}`, 'success'); fxForgeSuccess(false); FX.shake('forge-altar', 180, 6); }
   else { ticker('var(--red)', '💥 [실패]', `단계 유지 · 보정 +${r.gain}% (누적 +${r.pity}%)`); setBanner(`💥 깡... 강화 실패! (장인의 기운 +${r.gain}% 누적)`, 'fail'); fxForgeFail(false); FX.shake('forge-altar', 140, 4); }
   UI.forgeBusy = false; refresh();
 }
@@ -110,7 +117,7 @@ export async function forgeAuto() {
   if (UI.forgeBusy) return; const k = S.forgeTarget; let n = 0, ok = 0;
   UI.forgeBusy = true; refresh();
   while (n < 60) {
-    const e = S.hero[k]; if (isMaxed(e) || S.hero.gold < enhanceInfo(e).cost) break;
+    const e = S.hero[k]; if (isMaxed(e) || (!S.hero.tickets && S.hero.gold < enhanceInfo(e).cost)) break;
     n++; setBanner(`🔨 연속 단조 중... (${n}회차) 땅! 땅! 땅!`, 'tapping'); hammerTap(); await wait(95);
     const r = enhanceTry(k);
     if (r.ok) { ok++; ticker('var(--green)', `✨ [${n}회 성공]`, `→ ${r.status}`); setBanner(`✨ [${n}회차] 성공! → ${r.status}`, 'success'); fxForgeSuccess(true); }

@@ -20,6 +20,24 @@
 
 ---
 
+## v0.7.0 — 2026-12-17
+
+### [기능] 일일 룰렛
+- **파일:** `src/engine/roulette.js`(새 파일) · `src/ui/modals/RouletteModal.jsx`(새 파일) · `src/ui/Scenes.jsx` → `MenuScene`(🎡 버튼) · `src/engine/core.js` → `defaultState().roulette`
+- **내용:** 하루 1번 무료(로컬 날짜 기준) + 열쇠 3개로 최대 3번 추가. 8칸(골드 ×40·×120, 열쇠 3, 룬 5, 강화권 5·15, 한 번 더, 잭팟). 잭팟이면 4칸 잭팟 룰렛(무지개별 조각 3 · 열쇠 50 · 강화권 50 · 룬 30). 연속 출석 7일째 보너스(열쇠 30 + 강화권 20 + 룬 10)
+- **보상 확정 방식:** `spin()` 이 결과를 먼저 정해 지급·저장하고, 화면은 그 칸에 멈추는 연출만 한다
+
+### [기능] 무료 강화권
+- **파일:** `src/engine/core.js` → `enhanceTry()`, `S.hero.tickets` · `src/engine/actions.js` → `forgeOnce()`, `forgeAuto()` · `src/ui/Scenes.jsx` → 대장간·상단 바
+- **내용:** 강화권이 있으면 골드 대신 1장씩 먼저 쓴다. 강화 횟수 업적은 올라가고 골드 소모 업적은 오르지 않는다
+
+### [기능] 무지개별 조각 새 사용처
+- **스킬 옵션 확정 재조정:** 조각 2개로 S 이상(S 75% / SS 25%) — `core.js` `rollOption(minRank)`, `actions.js` `doRerollGuaranteed()`, `CoreModals.jsx` `RerollModal`
+- **펫 각성 ★1~5:** 조각 2/3/4/5/6 + 같은 펫 중복 1/1/2/2/3. 별 하나당 동행 효과·지원 스킬 위력 +6% — `core.js` `petAwaken()`, `petBonus()`, `battle.js` `petSupport()`, `PetsModal.jsx`
+- **룬 공명 Lv.1~10:** 조각 2,2,3,3,4,4,5,5,6,6. 룬 스탯(세트 효과 제외) +1.5%/레벨 — `core.js` `runeBonus()`, `RunesModal.jsx`
+- **한정 코스튬·오라:** 🌈 무지개별 수호자(스킨, 조각 20, 전체 +8%) · 🌈 무지개별 오라(조각 12, 치피 +30) — `core.js` `COSTUMES`, `AURA_FX`, `drawWeaponAura()`, `CostumesModal.jsx`
+- **영향 받는 부분:** 도감 코스튬 항목이 2개 늘어(67 → 69) 도감 달성률 계산이 약간 바뀐다
+
 ## v0.6.0 — 2026-12-17
 
 ### [기능] 층 사이 랜덤 이벤트 7종

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { S, stats, fmt, GRADES, CHEST_LV, SKILLS, getChestMultiPulls, OPT_TYPES, REROLL_COST, optText, skillEst, sortedSkills, ownedSkill, fxChest } from '../../engine/core.js';
 import { UI, refresh, openModal, closeModal } from '../../engine/store.js';
 import { toggleAuto, speedUnlocked, resultNext, resultRepeat, resultHome } from '../../engine/battle.js';
-import { equipSkill, startReplace, assignSlot, unequip, moveSlot, doReroll, setSpeed, openChest } from '../../engine/actions.js';
+import { equipSkill, startReplace, assignSlot, unequip, moveSlot, doReroll, doRerollGuaranteed, GUARANTEED_REROLL_SHARDS, setSpeed, openChest } from '../../engine/actions.js';
 import { PD } from '../../engine/pd.js';
 import { Modal, CloseBtn, ItemIcon, OptPill, gcol } from '../common.jsx';
 import TrainModal from './TrainModal.jsx';
@@ -166,8 +166,9 @@ function RerollModal({ name }) {
         {o ? <span className={`opt ${o.rank}`} style={{ fontSize: '.85rem', padding: '4px 10px' }}>{optText(o)}</span> : <small style={{ color: 'var(--dim)' }}>현재 부여된 특수 옵션이 없습니다.</small>}
       </div>
       <div className="finfo" style={{ fontSize: '.74rem', lineHeight: 1.5 }}><b style={{ color: 'var(--gold)' }}>🎲 등장 가능 특수 옵션 풀 (C ~ SS 등급):</b><span>• 최종 피해량 증폭 (+15% ~ +95%) · 적 방어력 관통 (+15% ~ +75%)</span><span>• 스킬 치명타 확률 (+10% ~ +55%) · 스킬 치명타 피해 (+25% ~ +180%)</span><span>• 보스 추가 피해 (+20% ~ +125%) · 생명력 흡수 (+3% ~ +22%) · 쿨 1턴 단축</span></div>
-      <div className="strip"><span>보유 골드: <b style={{ color: 'var(--gold)' }}>{fmt(S.hero.gold)}G</b></span><span>1회 재조정 비용: <b style={{ color: 'var(--gold)' }}>{fmt(cost)}G</b></span></div>
+      <div className="strip"><span>보유 골드: <b style={{ color: 'var(--gold)' }}>{fmt(S.hero.gold)}G</b></span><span>1회 재조정 비용: <b style={{ color: 'var(--gold)' }}>{fmt(cost)}G</b></span><span>🌈 무지개별 조각: <b style={{ color: 'var(--pink)' }}>{S.hero.rainbowShards || 0}개</b></span></div>
       <button className="btn orange full" disabled={S.hero.gold < cost} onClick={() => doReroll(name)}>🧬 특수 옵션 부여 / 재조정 ({fmt(cost)}G)</button>
+      <button className="btn rainbow full" disabled={(S.hero.rainbowShards || 0) < GUARANTEED_REROLL_SHARDS} onClick={() => doRerollGuaranteed(name)}>🌈 확정 재조정: S 이상 보장 (조각 {GUARANTEED_REROLL_SHARDS}개 · S 75% / SS 25%)</button>
       <CloseBtn id="reroll" />
     </Modal>
   );
