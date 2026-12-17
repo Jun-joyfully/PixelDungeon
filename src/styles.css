@@ -391,3 +391,20 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 @keyframes rtab-wobble { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (max-width: 768px) { .roulette-tab { width: 110px; height: 110px; margin-top: -55px; right: -70px; } .roulette-tab:hover, .roulette-tab:focus-visible { right: -45px; } }
 @media (prefers-reduced-motion: reduce) { .roulette-tab.free, .roulette-tab.free .rt-wheel { animation: none; box-shadow: 0 0 18px 6px rgba(245,185,66,.8); } }
+
+/* 마을 버튼 추가 색 */
+.btn.blue { background: linear-gradient(#3b82f6, #1b3f94); border-color: #a9c8ff; box-shadow: inset 2px 2px 0 #cfe0ff, inset -2px -2px 0 #0b1d4a, 0 4px 0 #050d24; }
+.btn.teal { background: linear-gradient(#14b8a6, #0b5d55); border-color: #8ff0e4; box-shadow: inset 2px 2px 0 #c2fff7, inset -2px -2px 0 #04302c, 0 4px 0 #021815; }
+.btn.indigo { background: linear-gradient(#6366f1, #31318f); border-color: #bcbdff; box-shadow: inset 2px 2px 0 #dcdcff, inset -2px -2px 0 #14144a, 0 4px 0 #090925; }
+.btn.pink { background: linear-gradient(#ec4899, #8f1f55); border-color: #ffb3d6; box-shadow: inset 2px 2px 0 #ffd6ea, inset -2px -2px 0 #4a0d2b, 0 4px 0 #240615; }
+.btn.lime { background: linear-gradient(#84cc16, #3f6b0b); border-color: #d2f58a; box-shadow: inset 2px 2px 0 #e6ffb0, inset -2px -2px 0 #1e3504, 0 4px 0 #0e1a02; }
+.btn.bronze { background: linear-gradient(#a8693a, #5c3418); border-color: #e6b88f; box-shadow: inset 2px 2px 0 #f5d4b6, inset -2px -2px 0 #2c1608, 0 4px 0 #150a03; }
+
+/* 전투 화면 왼쪽 미션 탭 + 플로팅 창 */
+.quest-tab { position: fixed; left: -16px; top: 50%; margin-top: -48px; width: 46px; height: 96px; padding: 0 0 0 16px; border: 3px solid var(--gold); border-left: 0; border-radius: 0 10px 10px 0; background: #1b1d28; color: var(--gold-b); font-weight: bold; font-size: .78rem; writing-mode: vertical-rl; cursor: pointer; z-index: 40; transition: left .2s; filter: brightness(.8); }
+.quest-tab:hover, .quest-tab:focus-visible { left: 0; filter: none; }
+.quest-tab.hot { filter: none; animation: pulse-gold 1.5s infinite; }
+.quest-tab .red-dot { top: -8px; right: -8px; writing-mode: horizontal-tb; }
+.quest-peek-dim { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 45; }
+.quest-peek { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); width: 340px; max-width: calc(100vw - 20px); max-height: 70vh; overflow-y: auto; z-index: 46; background: #151722; border: 3px solid var(--iron); box-shadow: 0 0 24px #000; padding: 10px; font-size: .75rem; }
+@media (prefers-reduced-motion: reduce) { .quest-tab.hot { animation: none; } }

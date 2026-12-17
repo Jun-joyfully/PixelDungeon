@@ -16,6 +16,8 @@ import { cycleVolume, sfxVolume } from '../engine/sfx.js';
 import { syncBgmVolume } from '../engine/bgm.js';
 import { PD } from '../engine/pd.js';
 import { patchSeen, markPatchSeen } from '../patchnotes.js';
+import { hasClaimableQuest } from '../engine/quests.js';
+import { QuestPeek } from './modals/QuestsModal.jsx';
 import { RouletteTab } from './modals/RouletteModal.jsx';
 import { Canvas, ItemIcon, GradeTag, OptPill, TierBadge, SetRows, gcol, swordTitle, armorTitle } from './common.jsx';
 import { SortBar, openReroll } from './modals/CoreModals.jsx';
@@ -159,20 +161,21 @@ export function MenuScene() {
           <StageBar />
           <div className="menu-grid">
             <MenuBtn n={1} cls="orange" wide main="⚔️ 던전 입장 [Enter]" sub={`Stage ${s} - ${desc}${s >= 50 ? ` · 심연각성 Lv.${m}` : ''}${s < S.maxStage ? ' · 🔁 반복사냥 (골드 80%)' : ''}`} onClick={startBattle} />
-            <MenuBtn n="★" cls="gold" wide main="💪 영웅 훈련소 (골드로 7대 스탯 영구 강화)" sub="공격력 · 방어력 · 드랍률 · 치확 · 치피 · 최대체력 · 보스피해(최대 Lv.1000)" onClick={() => openModal('stats')} />
+            <MenuBtn n="📋" cls="blue" wide main={<>📋 일일 · 주간 퀘스트{hasClaimableQuest() && <span className="red-dot">!</span>}</>} sub="처치 · 강화 · 최고층 · 레이드 임무로 열쇠/강화권/조각 획득" onClick={() => openModal('quests')} />
+            <MenuBtn n="★" cls="bronze" wide main="💪 영웅 훈련소 (골드로 7대 스탯 영구 강화)" sub="공격력 · 방어력 · 드랍률 · 치확 · 치피 · 최대체력 · 보스피해(최대 Lv.1000)" onClick={() => openModal('stats')} />
             <MenuBtn n={2} cls="gold" main="📦 소환 상자 (검 · 방어구 · 스킬)" sub={`상자 Lv.${S.chestLevel}/10 · 보유 열쇠 🗝️${fmt(h.keys)}`} onClick={() => openModal('chest')} />
             <MenuBtn n={3} main="🔨 초월 대장간 (검 · 방어구)" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge()} />
-            <MenuBtn n={4} main="📜 캐릭터 정보" sub="장비 & 룬 & 상세 스탯" onClick={() => switchScene('scene-character')} />
+            <MenuBtn n={4} cls="teal" main="📜 캐릭터 정보" sub="장비 & 룬 & 상세 스탯" onClick={() => switchScene('scene-character')} />
             <MenuBtn n={5} cls="purple" main="⚡ 스킬 장착 & 옵션 재조정" sub={`장착 ${h.equippedSkills.length}/4 · ${h.autoCast ? '자동 시전 (AUTO)' : '수동 선택 (MANUAL)'}`} onClick={() => openModal('skills')} />
-            <MenuBtn n={6} cls="gold" main="📖 모험가 도감 & 수집 보상" sub={`수집 ${codexCount()}/${codexTotal()} (${Math.floor(codexCount() / codexTotal() * 100)}%) · 구간별 보상`} onClick={() => openModal('codex')} />
+            <MenuBtn n={6} cls="indigo" main="📖 모험가 도감 & 수집 보상" sub={`수집 ${codexCount()}/${codexTotal()} (${Math.floor(codexCount() / codexTotal() * 100)}%) · 구간별 보상`} onClick={() => openModal('codex')} />
             <MenuBtn n={7} cls="cyan" main="🏺 고대 유물 발굴 (최대 Lv.100)" sub={`총 유물 Lv.${relicSum} / 1000`} onClick={() => openModal('relics')} />
             <MenuBtn n={8} cls="green" main="💎 보유 룬 & 룬 합성소" sub={`총 ${runeTotal}개 · 최고 세트: ${T >= 0 ? RUNE_SETS[T].label : '세트 미완성'}`} onClick={openRunes} />
-            <MenuBtn n={9} cls="purple" main="🎭 영웅 코스튬 상점" sub="스킨 의상 · 무기 오라 · 마법진 (골드 소모)" onClick={() => openModal('costumes')} />
-            <MenuBtn n={10} cls="green" main="🐾 신비의 펫 둥지" sub={`보유 펫 ${Object.keys(h.pets?.owned || {}).length}마리 · 동행: ${h.pets?.equipped ? PET_BY_ID[h.pets.equipped]?.name : '미동행'}`} onClick={() => openModal('pets')} />
+            <MenuBtn n={9} cls="pink" main="🎭 영웅 코스튬 상점" sub="스킨 의상 · 무기 오라 · 마법진 (골드 소모)" onClick={() => openModal('costumes')} />
+            <MenuBtn n={10} cls="lime" main="🐾 신비의 펫 둥지" sub={`보유 펫 ${Object.keys(h.pets?.owned || {}).length}마리 · 동행: ${h.pets?.equipped ? PET_BY_ID[h.pets.equipped]?.name : '미동행'}`} onClick={() => openModal('pets')} />
             <MenuBtn n={11} cls="gold" main={<>🏆 영웅 업적의 전당{hasUnclaimedAchievements() && <span className="red-dot">!</span>}</>} sub="도감 · 처치 · 강화 등 열쇠/골드 수급" onClick={() => openModal('achievements')} />
             <MenuBtn n={12} cls="red" main="👹 차원 레이드 포탈" sub="거대 보스 토벌 (무지개별 조각 & 대량 골드 파밍)" onClick={() => openModal('raid')} />
             <MenuBtn n={13} main="⏩ 전투 배속 설정" sub={spd} onClick={() => openModal('speed')} />
-            <MenuBtn n={0} cls="red" wide main="🚪 타이틀 화면으로 [ESC]" sub="게임 시작 화면으로 복귀" onClick={() => switchScene('scene-title')} />
+            <MenuBtn n={0} wide main="🚪 타이틀 화면으로 [ESC]" sub="게임 시작 화면으로 복귀" onClick={() => switchScene('scene-title')} />
           </div>
         </div>
       </div>
@@ -245,6 +248,7 @@ export function BattleScene() {
         </div>
       </div>
       <Dock />
+      <QuestPeek />
       <div className="b-log"><div className="hd"><span>📜 실시간 전투 일지</span><span>턴 {b.turn}</span></div><BattleLog /></div>
     </section>
   );

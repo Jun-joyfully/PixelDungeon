@@ -20,6 +20,17 @@
 
 ---
 
+## v0.8.0 — 2026-12-17
+
+### [기능] 일일·주간 퀘스트
+- **파일:** `src/engine/quests.js`(새) · `src/ui/modals/QuestsModal.jsx`(새) · `src/ui/Scenes.jsx` → `MenuScene`(📋 버튼) · `src/engine/core.js` → `defaultState().quests`
+- **내용:** 일일 3개(처치 50 · 강화 10 · 최고층 +3) + 전부 완료 보너스, 주간 4개(처치 1500 · 강화 150 · 레이드 5 · 최고층 +30) + 전부 완료 보너스. 보상은 열쇠·강화권·골드·조각·룬
+- **전투 화면 미션 탭:** `QuestsModal.jsx` → `QuestPeek`. 왼쪽 가장자리 탭 → 어두운 막 + 작은 플로팅 창(`UI.questPeek`). 열려 있을 때 ESC 는 창만 닫음(`App.jsx` `onKey`)
+- **[그래픽] 마을 버튼 색 재배치:** `styles.css` 새 색 `blue/teal/indigo/pink/lime/bronze`, `Scenes.jsx` `MenuScene` 의 `cls`
+- **방식:** 새 카운터 없이 `S.achievements` 카운터와 `maxStage` 의 (현재값 − 기간 시작 스냅샷). 일일은 자정, 주간은 월요일 자정에 `syncQuests()` 가 초기화
+
+---
+
 ## v0.7.1 — 2026-12-17
 
 ### [그래픽] 일일 룰렛을 마을 화면 오른쪽 가장자리로 이동

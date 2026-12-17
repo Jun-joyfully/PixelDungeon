@@ -15,6 +15,7 @@ export const UI = {
   banner: { text: '🔨 모루가 준비되었습니다. 강화를 시도해 보세요!', cls: '' }, // 대장간 상단 안내 문구. cls: 'success' | 'fail' | ''
   ticker: [],          // 대장간 기록 [{ id, color, tag, text }]. 최신이 앞(0번)
   sort: 'default',     // 스킬 목록 정렬 기준 (SortBar)
+  questPeek: false,    // 전투 화면 미션 창이 열려 있는지
   query: '',           // 목록 검색어
   codexTab: 'swords',  // 도감 모달에서 선택된 탭
   chestType: 'sword',  // 상자 모달에서 선택된 종류 ('sword' | 'armor' | 'skill'). 저장 안 함
