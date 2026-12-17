@@ -15,6 +15,7 @@ import { UI, refresh, log, openModal, closeModal } from './store.js';
 import { PD } from './pd.js';
 import { sfx } from './sfx.js';
 import { bgmForScene } from './bgm.js';
+import { rollEvent, openEvent, eventWin, eventFled, clearEventPending, cancelEvent } from './events.js';
 
 const $ = (id) => document.getElementById(id); // 연출용 DOM 요소를 id 로 바로 집는 짧은 도우미
 // heroes: 화면별 영웅 스프라이트 제어 객체. play('attack'|'hit'|'skill'|'run'|'guard'|'death'|'drink', opts) · idle() 로 애니메이션 전환
@@ -97,13 +98,16 @@ function resetHeroForBattle() {
 
 // 현재 S.stage 의 일반 전투 시작. 최고층보다 낮은 층이면 반복 파밍(골드 80%)으로 표시.
 // 몬스터 생성 → 모드 이벤트 'battleStart' → 도감 해금 → save() → 전투 화면 전환 → 입장 연출 → 자동 전투 예약.
-export function startBattle() {
+// evMon: 이벤트 몬스터(events.js)를 넘기면 그 몬스터와 싸운다 (층·반복 표시·도감은 건드리지 않는다). 클릭 이벤트 객체가 와도 무시.
+export function startBattle(evMon) {
+  const ev = evMon && evMon.isEventMon ? evMon : null;
+  if (!ev) cancelEvent();
   resetHeroForBattle();
-  S.repeatStage = S.stage < S.maxStage ? S.stage : null;
-  const mon = makeMonster(S.stage);
+  if (!ev) { clearEventPending(); S.repeatStage = S.stage < S.maxStage ? S.stage : null; }
+  const mon = ev || makeMonster(S.stage);
   PD.emit('battleStart', { monster: mon, stage: S.stage });
   S.battle = { inBattle: true, isRaid: false, raidTurnsLeft: 0, monster: mon, turn: 1, isPlayerTurn: true };
-  unlockCodex('monsters', mon.type); if (mon.isElite) unlockCodex('monsters', 'elite');
+  if (!ev) { unlockCodex('monsters', mon.type); if (mon.isElite) unlockCodex('monsters', 'elite'); }
   save();
   switchScene('scene-battle');
   stageArena(S.stage, mon);
@@ -119,7 +123,8 @@ export function startBattle() {
     setTimeout(() => { if (S.battle.inBattle) { heroes.battle.idle(); fxRunIn(); } ha.style.transition = ''; }, 820);
   }
   const m = Math.floor(S.stage / 50); // 심연 각성 단계: 50층마다 1단계
-  log(`⚔️ Stage ${S.stage} 입장! 전방에 [${mon.name}] 출현!${S.stage >= 50 ? ` [🔥 심연 각성 ${m}단계]` : ''}${S.repeatStage ? ' [🔁 반복 파밍 모드: 골드 보상 80%]' : ''}`, 'info');
+  if (ev) log(`🎲 [이벤트 전투] ${mon.name} 출현!${mon.turnsLeft ? ` (${mon.turnsLeft}턴 안에 처치하세요)` : ''}`, 'info');
+  else log(`⚔️ Stage ${S.stage} 입장! 전방에 [${mon.name}] 출현!${S.stage >= 50 ? ` [🔥 심연 각성 ${m}단계]` : ''}${S.repeatStage ? ' [🔁 반복 파밍 모드: 골드 보상 80%]' : ''}`, 'info');
   // 첫 자동 행동은 최소 850ms 뒤: 입장 달리기 연출(약 0.82초)이 끝난 다음 공격하도록
   if (S.battleSpeed === 'skip') scheduleSkip();
   else if (S.hero.autoCast) { clearAuto(); UI.autoTimer = setTimeout(() => { UI.autoTimer = null; runAuto(); }, Math.max(850, actionDelay())); }
@@ -291,6 +296,7 @@ async function enemyTurn() {
   S.battle.turn++; if (h.potionCooldown > 0) h.potionCooldown--;
   h.skills.forEach(s => { if (s.cooldown > 0) s.cooldown--; });
   if (S.battle.isRaid && --S.battle.raidTurnsLeft <= 0) { refresh(); return raidTimeOver(); } // 레이드 15턴 제한
+  if (mon.turnsLeft !== undefined && --mon.turnsLeft <= 0) { refresh(); return monsterFled(); } // 황금 슬라임 제한 턴
   S.battle.isPlayerTurn = true; refresh();
   if (h.autoCast) scheduleAuto();
 }
@@ -301,7 +307,7 @@ export function skipResolve() {
   if (!S.battle.inBattle || !speedUnlocked() || S.battleSpeed !== 'skip') return;
   clearAuto();
   const h = S.hero, mon = S.battle.monster, raid = !!S.battle.isRaid; let rounds = 0;
-  while (rounds < 250 && mon.hp > 0 && h.hp > 0 && (!raid || S.battle.raidTurnsLeft > 0)) {
+  while (rounds < 250 && mon.hp > 0 && h.hp > 0 && (!raid || S.battle.raidTurnsLeft > 0) && !(mon.turnsLeft <= 0)) {
     rounds++; const st = stats();
     if (h.hp <= st.maxHp * 0.45 && h.potionCooldown <= 0) { h.hp += Math.min(st.maxHp - h.hp, Math.floor(st.maxHp * st.potion)); h.potionCooldown = 3; }
     else { const sk = h.equippedSkills.map(ownedSkill).find(s => s && s.cooldown === 0); mon.hp = Math.max(0, mon.hp - (sk ? castSkill(sk, mon) : basicAttack(mon)).dmg); }
@@ -310,10 +316,16 @@ export function skipResolve() {
     const breath = mon.isBoss && S.battle.turn % 3 === 0;
     h.hp = Math.max(0, h.hp - heroTaken(breath ? Math.floor(mon.atk * 1.65) : mon.atk));
     if (h.hp <= 0) break;
-    S.battle.turn++; if (h.potionCooldown > 0) h.potionCooldown--; h.skills.forEach(s => { if (s.cooldown > 0) s.cooldown--; }); if (raid) S.battle.raidTurnsLeft--;
+    S.battle.turn++; if (h.potionCooldown > 0) h.potionCooldown--; h.skills.forEach(s => { if (s.cooldown > 0) s.cooldown--; }); if (raid) S.battle.raidTurnsLeft--; if (mon.turnsLeft !== undefined) mon.turnsLeft--;
   }
   log(`⚡ [스킵 결착] ${rounds}턴 만에 고속 전투 종료!`, 'info');
-  if (mon.hp <= 0) victory(); else if (raid && h.hp > 0) raidTimeOver(); else defeat();
+  if (mon.hp <= 0) victory(); else if (raid && h.hp > 0) raidTimeOver(); else if (mon.turnsLeft <= 0 && h.hp > 0) monsterFled(); else defeat();
+}
+// 이벤트 몬스터(황금 슬라임)가 제한 턴 안에 안 잡혀 도망: 보상 없이 원래 진행으로 이어 간다
+function monsterFled() {
+  if (!S.battle.inBattle) return;
+  clearAuto(); S.battle.inBattle = false;
+  eventFled(S.battle.monster);
 }
 // 레이드 시간 초과: 입힌 피해 비율(1~100%) × 현상금 × 40% 를 위로금으로 지급. save() 후 0.8초 뒤 결과창
 function raidTimeOver() {
@@ -355,9 +367,14 @@ function victory() {
     later(() => showResult({ kind: 'raidWin', win: true, monName: mon.name, lines }), 800);
     return;
   }
+  if (mon.isEventMon) return eventWin(mon); // 이벤트 전투: 층은 오르지 않고 이벤트 보상만 받는다
   S.achievements.kills = (S.achievements.kills || 0) + 1;
+  const isNew = cleared >= S.maxStage; // 처음 깬 최고층인가 (이벤트·버프 소모 기준)
   let gold = Math.floor(mon.gold * (1 + st.goldPct / 100)); const rep = S.repeatStage && S.stage < S.maxStage;
   if (rep) gold = Math.max(1, Math.floor(gold * 0.8));
+  const eb = S.eventBuff;
+  if (eb.goldFights > 0) { gold = Math.floor(gold * eb.goldX); lines.push(`🍀 행운의 클로버! 골드 ×${eb.goldX} (남은 ${eb.goldFights - 1}회)`); if (--eb.goldFights <= 0) eb.goldX = 1; }
+  if (isNew && eb.atkFloors > 0 && --eb.atkFloors <= 0) { eb.atkPct = 0; lines.push('✨ 축복의 샘 효과가 끝났다.'); }
   h.gold += gold; lines.push(`🪙 골드 +${fmt(gold)} G${rep ? ' (반복 80%)' : ''}`);
   if (mon.isBoss) {
     const k = mon.is50 ? 8 : 4; h.keys += k; lines.push(`🗝️ 소환 열쇠 +${k}개 획득!`);
@@ -380,16 +397,22 @@ function victory() {
   if (S.stage > S.maxStage) { S.maxStage = S.stage; S.repeatStage = null; }
   save();
   lines.forEach(l => log(l, 'win'));
-  // 스킵 모드면 결과창 없이 바로 다음 층 입장 (보상 문구는 일지에 남음). 그 외에는 결과창.
+  const ctx = { monName: mon.name, cleared, lines };
+  const ev = rollEvent(mon, cleared, isNew);
+  if (ev) later(() => openEvent(ev, ctx), S.battleSpeed === 'skip' ? 300 : 700); // 랜덤 이벤트: 끝나면 afterStage 로 이어진다
+  else afterStage(ctx);
+}
+// 한 층(이벤트 포함)이 끝난 뒤 진행: 스킵 모드면 결과창 없이 바로 다음 층 입장 (보상 문구는 일지에 남음). 그 외에는 결과창.
+export function afterStage({ monName, cleared, lines }) {
   later(() => {
     if (S.battleSpeed === 'skip' && speedUnlocked() && UI.scene === 'scene-battle') startBattle();
-    else showResult({ kind: 'victory', win: true, monName: mon.name, lines, clearedStage: cleared, nextStage: S.stage });
+    else showResult({ kind: 'victory', win: true, monName, lines, clearedStage: cleared, nextStage: S.stage });
   }, S.battleSpeed === 'skip' ? 500 : 900);
 }
 // 패배: 보유 골드 8% 손실, HP 회복, 모드 이벤트 'defeat', 쓰러짐 애니메이션 유지(hold). save() 후 1.1초 뒤 결과창
 function defeat() {
   if (!S.battle.inBattle) return;
-  clearAuto(); S.battle.inBattle = false;
+  clearAuto(); S.battle.inBattle = false; clearEventPending();
   const h = S.hero, loss = Math.floor(h.gold * 0.08); h.gold -= loss; h.hp = stats().maxHp;
   PD.emit('defeat', { monster: S.battle.monster, stage: S.stage });
   heroes.battle.play('death', { hold: true }); fxHeroDeath(); save();

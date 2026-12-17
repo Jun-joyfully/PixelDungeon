@@ -306,6 +306,7 @@ function defaultState() {
     codexRewards: {},
     achievements: { kills: 0, enhances: 0, goldSpent: 0, raids: 0, claimed: {} },
     relics: {},
+    eventBuff: { atkPct: 0, atkFloors: 0, goldX: 1, goldFights: 0 }, // 랜덤 이벤트 버프 (축복의 샘: 공격력 %·남은 층 / 행운의 클로버: 골드 배수·남은 전투)
     stage: 1, maxStage: 1, repeatStage: null, world: 'normal', battleSpeed: 1, forgeTarget: 'sword',
     battle: { inBattle: false, isRaid: false, raidTurnsLeft: 15, monster: null, turn: 1, isPlayerTurn: true },
   };
@@ -365,6 +366,9 @@ function sanitize() {
   S.chestExp = S.chestExp | 0;
   S.codex = { swords: {}, armors: {}, skills: {}, monsters: {}, pets: {}, costumes: {}, ...(S.codex || {}) };
   S.relics = S.relics || {};
+  S.eventBuff = { ...def.eventBuff, ...(S.eventBuff || {}) };
+  for (const k of ['atkPct', 'atkFloors', 'goldFights']) S.eventBuff[k] = Math.max(0, S.eventBuff[k] | 0);
+  S.eventBuff.goldX = Math.max(1, Number(S.eventBuff.goldX) || 1);
   S.stage = Math.max(1, S.stage | 0); S.maxStage = Math.max(S.stage, S.maxStage | 0);
   if (![1, 2, 'skip'].includes(S.battleSpeed)) S.battleSpeed = 1;
   if (!WORLDS.some(w => w.id === S.world)) S.world = 'normal';
@@ -486,9 +490,10 @@ function stats() {
   const v = (x) => x || 0;
   const all = v(R.allPct) + v(Cos.allPct) + v(CR.allPct);
   const finAmp = (1 + v(CR.finalDmgPct) / 100);
+  const eb = S.eventBuff, evAtk = 1 + (eb && eb.atkFloors > 0 ? eb.atkPct : 0) / 100; // 축복의 샘
   return {
     maxHp: Math.floor((140 + L.maxHp * 75 + v(R.flatHp) + U.hp) * (1 + (v(C.hpPct) + v(Cos.hpPct) + v(CR.hpPct) + v(P.hpPct) + all) / 100)),
-    atk: Math.floor((14 + L.atk * 13 + equipBonus('sword') + h.bossSword.attackBonus + v(R.flatAtk) + U.atk) * (1 + (v(C.atkPct) + v(Cos.atkPct) + v(CR.atkPct) + v(P.atkPct) + all) / 100) * finAmp),
+    atk: Math.floor((14 + L.atk * 13 + equipBonus('sword') + h.bossSword.attackBonus + v(R.flatAtk) + U.atk) * (1 + (v(C.atkPct) + v(Cos.atkPct) + v(CR.atkPct) + v(P.atkPct) + all) / 100) * finAmp * evAtk),
     def: Math.floor((5 + L.def * 13 + equipBonus('armor') + h.bossArmor.defenseBonus + v(R.flatDef) + U.def) * (1 + (v(C.defPct) + v(Cos.defPct) + v(CR.defPct) + v(P.defPct) + all) / 100)),
     critRate: Math.min(100, 20 + L.critRate * 1.5 + v(C.critRate) + v(Cos.critRate) + v(CR.critRate)),
     critDmg: Math.floor(150 + L.critDmg * 8 + v(C.critDmg) + v(R.critDmg) + v(Cos.critDmg) + v(CR.critDmg)),

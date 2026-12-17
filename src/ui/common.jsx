@@ -43,7 +43,7 @@ export function SetRows() {
 // CloseBtn: 모달 하단의 전체 폭 닫기 버튼
 export function Modal({ id, width, title, noX, children }) {
   return (
-    <div className="modal open" onClick={e => { if (e.target === e.currentTarget && id !== 'result') closeModal(id); }}>
+    <div className="modal open" onClick={e => { if (e.target === e.currentTarget && id !== 'result' && id !== 'event') closeModal(id); }}>
       <div className="mframe" style={{ maxWidth: width }}>
         <div className="mtitle"><span>{title}</span>{!noX && <button className="btn mini" onClick={() => closeModal(id)}>X</button>}</div>
         {children}

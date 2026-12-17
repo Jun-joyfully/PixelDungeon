@@ -15,6 +15,7 @@ import { stageLabel, stageSearchGo, goForge, forgeTab, forgeOnce, forgeAuto, for
 import { cycleVolume, sfxVolume } from '../engine/sfx.js';
 import { syncBgmVolume } from '../engine/bgm.js';
 import { PD } from '../engine/pd.js';
+import { patchSeen, markPatchSeen } from '../patchnotes.js';
 import { Canvas, ItemIcon, GradeTag, OptPill, TierBadge, SetRows, gcol, swordTitle, armorTitle } from './common.jsx';
 import { SortBar, openReroll } from './modals/CoreModals.jsx';
 import { hasUnclaimedAchievements } from './modals/AchievementsModal.jsx';
@@ -65,7 +66,10 @@ export function TopBar() {
 }
 
 // 타이틀 화면: 게임 시작(→ 마을), 데이터 초기화(저장 삭제 후 새로고침), 불러온 모드 목록.
+// 패치노트 창 열기 (열면 '본 것'으로 기록해 NEW 표시와 자동 열림이 사라진다)
+function openPatchNotes() { markPatchSeen(); openModal('patchnotes'); }
 export function TitleScene() {
+  useEffect(() => { if (!patchSeen()) openPatchNotes(); }, []); // 새 버전이면 처음 한 번 자동으로 보여 준다
   function reset() {
     if (!confirm('정말로 모든 진행 데이터를 초기화하고 새로 시작하시겠습니까?')) return;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
@@ -77,6 +81,7 @@ export function TitleScene() {
       <div className="title-head"><h1>PIXEL DUNGEON</h1><div className="title-sub">⚔️ 16-BIT DARK FANTASY PIXEL EDITION ⚔️</div></div>
       <div className="title-actions">
         <button className="btn orange" onClick={() => switchScene('scene-menu')}>⚔️ 게임 시작 [Enter]</button>
+        <button className="btn gold" style={{ position: 'relative' }} onClick={openPatchNotes}>📜 패치노트{!patchSeen() && <span className="red-dot">NEW</span>}</button>
         <button className="btn" onClick={reset}>🔄 데이터 초기화 (새 게임)</button>
         {PD.mods.length > 0 && <div style={{ fontSize: '.75rem', color: 'var(--sub)', textAlign: 'center' }}>🧩 모드: {PD.mods.map(m => `${m.name || m.id}${m.version ? ' v' + m.version : ''}`).join(', ')}</div>}
       </div>
@@ -213,7 +218,7 @@ export function BattleScene() {
         <div className="side hero"><div className="gem">❤️</div>
           <div className="info"><div className="nm"><span style={{ color: 'var(--cyan)' }}>모험가</span><span>{fmt(h.hp)}/{fmt(st.maxHp)}</span></div><div className="bar18 hero"><div style={{ width: (h.hp / st.maxHp * 100) + '%' }} /></div></div></div>
         <div className="center">
-          <div className={`stage-badge${S.stage >= 50 ? ' abyss' : ''}`}>{raid ? '👹 차원 레이드' : `${WORLDS.length > 1 ? curWorld().icon + ' ' : ''}STAGE ${S.stage} (${zone})`}</div>
+          <div className={`stage-badge${S.stage >= 50 ? ' abyss' : ''}`}>{raid ? '👹 차원 레이드' : mon?.isEventMon ? '🎲 랜덤 이벤트' : `${WORLDS.length > 1 ? curWorld().icon + ' ' : ''}STAGE ${S.stage} (${zone})`}</div>
           <div className={`repeat-ctl${S.repeatStage && S.stage < S.maxStage && !raid ? ' on' : ''}`}><span>🔁 반복중 (골드 80%)</span><button className="btn mini gold" onClick={nextFloor}>🔼 다음층 도전</button></div>
         </div>
         <div className="side enemy"><div className="gem">{mon?.icon}</div>
@@ -221,9 +226,14 @@ export function BattleScene() {
       </div>
       <div className="arena" id="battle-viewport">
         {raid && <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', background: 'rgba(139,24,36,0.92)', border: '2px solid var(--red)', padding: '4px 12px', fontSize: '.78rem', fontWeight: 'bold', color: '#fff', zIndex: 20, borderRadius: 4, boxShadow: '0 0 10px rgba(255,71,87,0.6)' }}>⏳ 차원 붕괴까지: <span style={{ color: 'var(--gold)' }}>{b.raidTurnsLeft}</span>턴</div>}
+        {(S.eventBuff.atkFloors > 0 || S.eventBuff.goldFights > 0) && <div style={{ position: 'absolute', top: raid ? 40 : 8, left: 8, zIndex: 20, fontSize: '.72rem', background: 'rgba(13,14,20,.85)', border: '1px solid #2e3344', padding: '3px 8px', lineHeight: 1.5 }}>
+          {S.eventBuff.atkFloors > 0 && <div style={{ color: 'var(--cyan)' }}>✨ 공격 +{S.eventBuff.atkPct}% ({S.eventBuff.atkFloors}층)</div>}
+          {S.eventBuff.goldFights > 0 && <div style={{ color: 'var(--gold)' }}>🍀 골드 ×{S.eventBuff.goldX} ({S.eventBuff.goldFights}회)</div>}
+        </div>}
+        {mon?.turnsLeft > 0 && <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', background: 'rgba(120,90,0,.92)', border: '2px solid var(--gold)', padding: '4px 12px', fontSize: '.78rem', fontWeight: 'bold', color: '#fff', zIndex: 20, borderRadius: 4 }}>⏳ 도망치기까지: <span style={{ color: 'var(--gold)' }}>{mon.turnsLeft}</span>턴</div>}
         <canvas className="bg" id="battle-bg" />
         <div className="actor hero" id="hero-actor"><HeroCanvas slot="battle" id="hero-battle-canvas" /><PetCanvas id="pet-battle-canvas" style={{ position: 'absolute', bottom: 0, left: -32, width: 36, height: 36 }} /></div>
-        <div className="actor enemy" id="enemy-actor"><canvas id="monster-battle-canvas" /></div>
+        <div className="actor enemy" id="enemy-actor"><canvas id="monster-battle-canvas" style={mon?.tint ? { filter: mon.tint } : undefined} /></div>
         <canvas className="fx" id="battle-fx-canvas" />
         <div id="float-layer" />
         <div className={`skip-overlay${speedUnlocked() && S.battleSpeed === 'skip' ? ' on' : ''}`}>

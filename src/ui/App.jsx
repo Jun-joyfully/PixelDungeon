@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { S, FX } from '../engine/core.js';
 import { UI, useGame, isOpen, topModal, closeModal } from '../engine/store.js';
 import { switchScene, startBattle, retreat, skipHome, resultNext, resultRepeat, resultHome } from '../engine/battle.js';
+import { chooseEvent, eventDefault } from '../engine/events.js';
 import { PD } from '../engine/pd.js';
 import { TopBar, TitleScene, MenuScene, BattleScene, ForgeScene, CharacterScene } from './Scenes.jsx';
 import ModalHost from './ModalHost.jsx';
@@ -25,6 +26,12 @@ function onKey(e) {
     if (e.key === 'Enter') { e.preventDefault(); r.win && !r.isRaid ? resultNext() : resultHome(); }
     else if ((e.key === 'r' || e.key === 'R') && r.win && !r.isRaid) { e.preventDefault(); resultRepeat(r.clearedStage); }
     else if (e.key === 'Escape') { e.preventDefault(); resultHome(); }
+    return;
+  }
+  if (isOpen('event')) { // 랜덤 이벤트 선택 창: Enter/ESC = 기본 선택(★), 1·2 = 번호 선택
+    const n = Number(e.key);
+    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); chooseEvent(eventDefault()); }
+    else if (n >= 1 && n <= 2) { e.preventDefault(); chooseEvent(n - 1); }
     return;
   }
   if (UI.modals.length) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeModal(topModal()); } return; }

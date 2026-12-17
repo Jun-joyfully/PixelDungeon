@@ -20,6 +20,20 @@
 
 ---
 
+## v0.6.0 — 2026-12-17
+
+### [기능] 층 사이 랜덤 이벤트 7종
+- **파일:** `src/engine/events.js`(새 파일) · `src/engine/battle.js` → `victory()`, `afterStage()`, `startBattle(evMon)`, `monsterFled()` · `src/ui/modals/EventModal.jsx`(새 파일) · `src/ui/App.jsx` → `onKey()` · `src/engine/core.js` → `defaultState()`, `sanitize()`, `stats()`(`S.eventBuff`)
+- **내용:** 새 최고층(11층부터)의 일반 층을 깰 때 8% 확률. 황금 슬라임(3턴 안에 처치 시 골드 ×10) · 수상한 상자/미믹 · 도박꾼 고블린 · 현상수배범 · 부상당한 모험가 · 축복의 샘(공격 +30%, 10층) · 행운의 클로버(골드 ×2, 5회)
+- **스킵 모드:** 선택 창이 5초 동안 뜨고, 고르지 않으면 기본 선택(★)으로 진행. 키보드는 Enter/ESC = 기본 선택, 1·2 = 번호 선택
+- **이벤트 전투:** 층 사이의 추가 전투. 층은 오르지 않고 끝나면 원래 진행(다음 층/결과창)으로 이어진다. 지면 일반 패배와 같다
+- **영향 받는 부분:** 이벤트 골드·열쇠로 골드 수입이 소폭 늘어난다 (기본 선택만 쓰는 스킵 모드는 슬라임·상자·버프만 해당, 대략 +20% 이하). 시험용: 콘솔에서 `__pdEvt.force = 'slime'`(이벤트 강제), `__pdEvt.chance`
+
+### [기능] 타이틀 화면 패치노트
+- **파일:** `src/patchnotes.js`(새 파일) · `src/ui/modals/PatchNotesModal.jsx`(새 파일) · `src/ui/Scenes.jsx` → `TitleScene`
+- **내용:** 타이틀에 `📜 패치노트` 버튼. 새 버전이면 `NEW` 표시와 함께 처음 한 번 자동으로 열린다 (`localStorage` 키 `PIXEL_DUNGEON_SEEN_PATCH`, 세이브와 별개)
+- **앞으로:** 새 버전을 낼 때 `CHANGELOG.md` 와 함께 `PATCH_NOTES` 맨 앞에도 플레이어용 요약을 추가한다
+
 ## v0.5.0 — 2026-12-16
 
 ### [밸런스] 1000층까지 약 5시간이 걸리는 난이도 곡선
