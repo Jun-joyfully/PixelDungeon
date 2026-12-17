@@ -894,6 +894,7 @@ class Painter {
   }
 
   line(x0, y0, x1, y1, c, a = 1) {
+    if (!Number.isFinite(x0 + y0 + x1 + y1)) return; // NaN/Infinity 좌표면 아래 루프가 끝나지 않아 브라우저가 멈춤
     let sx = this.cellX(x0, y0), sy = this.cellY(x0, y0);
     const ex = this.cellX(x1, y1), ey = this.cellY(x1, y1);
     const dx = Math.abs(ex - sx), dy = -Math.abs(ey - sy), stepx = sx < ex ? 1 : -1, stepy = sy < ey ? 1 : -1;
@@ -8419,7 +8420,7 @@ function spine(T, t) {
   const pts = [], n = Math.ceil(T.L / 0.5);
   for (let i = 0; i <= n; i++) {
     const s = i * 0.5, u = s / T.L;
-    pts.push({ x, y, th, w: T.W * Math.pow(1 - u, 0.75) + 0.45, u, s });
+    pts.push({ x, y, th, w: T.W * Math.pow(Math.max(0, 1 - u), 0.75) + 0.45, u, s }); // 끝점은 u 가 1 을 살짝 넘어 NaN 이 됐음
     th += 0.5 * (writhe * Math.sin((s / T.lam) * TAU - T.om * t + T.ph) + T.curl * hook * smooth(0.58, 1, u));
     x += Math.cos(th) * 0.5;
     y += Math.sin(th) * 0.5;
