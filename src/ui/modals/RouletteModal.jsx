@@ -2,7 +2,7 @@
 // 잭팟이 나오면 바퀴가 4칸 잭팟 룰렛으로 바뀌어 한 번 더 돈다. 돌아가는 중에는 버튼이 잠긴다.
 import { useRef, useState } from 'react';
 import { S, fmt } from '../../engine/core.js';
-import { refresh } from '../../engine/store.js';
+import { refresh, openModal } from '../../engine/store.js';
 import { wait } from '../../engine/battle.js';
 import { sfx } from '../../engine/sfx.js';
 import { SLOTS, JACKPOT_SLOTS, EXTRA_COST, spin, spinInfo } from '../../engine/roulette.js';
@@ -97,4 +97,16 @@ function RouletteModal() {
     </Modal>
   );
 }
+// 마을 화면 오른쪽 가장자리에 튀어나온 작은 바퀴. 무료 회전이 남았으면 빛나며 흔들린다.
+export function RouletteTab() {
+  const free = spinInfo().free, per = 360 / SLOTS.length;
+  const bg = `conic-gradient(${SLOTS.map((s, i) => `${s.color} ${i * per}deg ${(i + 1) * per}deg`).join(',')})`;
+  return (
+    <button className={`roulette-tab${free ? ' free' : ''}`} aria-label="일일 룰렛" title="일일 룰렛" onClick={() => openModal('roulette')}>
+      <span className="rt-wheel" style={{ background: bg }}><span className="rt-hub">🎡</span></span>
+      {free && <span className="rt-badge">FREE</span>}
+    </button>
+  );
+}
+
 export const modals = { roulette: RouletteModal };

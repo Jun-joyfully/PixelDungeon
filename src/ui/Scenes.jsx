@@ -16,7 +16,7 @@ import { cycleVolume, sfxVolume } from '../engine/sfx.js';
 import { syncBgmVolume } from '../engine/bgm.js';
 import { PD } from '../engine/pd.js';
 import { patchSeen, markPatchSeen } from '../patchnotes.js';
-import { spinInfo } from '../engine/roulette.js';
+import { RouletteTab } from './modals/RouletteModal.jsx';
 import { Canvas, ItemIcon, GradeTag, OptPill, TierBadge, SetRows, gcol, swordTitle, armorTitle } from './common.jsx';
 import { SortBar, openReroll } from './modals/CoreModals.jsx';
 import { hasUnclaimedAchievements } from './modals/AchievementsModal.jsx';
@@ -159,7 +159,6 @@ export function MenuScene() {
           <StageBar />
           <div className="menu-grid">
             <MenuBtn n={1} cls="orange" wide main="⚔️ 던전 입장 [Enter]" sub={`Stage ${s} - ${desc}${s >= 50 ? ` · 심연각성 Lv.${m}` : ''}${s < S.maxStage ? ' · 🔁 반복사냥 (골드 80%)' : ''}`} onClick={startBattle} />
-            <MenuBtn n="🎡" cls="purple" wide main={<>🎡 일일 룰렛{spinInfo().free && <span className="red-dot">!</span>}</>} sub={`${spinInfo().free ? '오늘 무료 회전 가능' : '무료 회전 완료 · 열쇠로 추가 회전 가능'} · 연속 출석 ${spinInfo().streak}일`} onClick={() => openModal('roulette')} />
             <MenuBtn n="★" cls="gold" wide main="💪 영웅 훈련소 (골드로 7대 스탯 영구 강화)" sub="공격력 · 방어력 · 드랍률 · 치확 · 치피 · 최대체력 · 보스피해(최대 Lv.1000)" onClick={() => openModal('stats')} />
             <MenuBtn n={2} cls="gold" main="📦 소환 상자 (검 · 방어구 · 스킬)" sub={`상자 Lv.${S.chestLevel}/10 · 보유 열쇠 🗝️${fmt(h.keys)}`} onClick={() => openModal('chest')} />
             <MenuBtn n={3} main="🔨 초월 대장간 (검 · 방어구)" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge()} />
@@ -177,6 +176,7 @@ export function MenuScene() {
           </div>
         </div>
       </div>
+      <RouletteTab />
     </section>
   );
 }
