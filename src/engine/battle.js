@@ -9,7 +9,7 @@
 import {
   S, save, stats, makeMonster, basicAttack, castSkill, heroTaken, ownedSkill, unlockCodex, grantRunes, withHpDelta,
   fmt, FX, PET_BY_ID, RAID_BOSSES, raidGold, petAwaken, drawBattleBackdrop, drawMonster, monsterAnim,
-  fxHeroSlash, fxSkill, fxPotion, fxEnemyHit, fxBossBreath, fxVictory, fxHeroDeath, fxRunIn,
+  fxHeroSlash, fxSkill, fxSkillCast, fxSkillHit, SKILL_MOTION, skillReleaseMs, fxPotion, fxEnemyHit, fxBossBreath, fxVictory, fxHeroDeath, fxRunIn,
 } from './core.js';
 import { UI, refresh, log, openModal, closeModal } from './store.js';
 import { PD } from './pd.js';
@@ -221,7 +221,15 @@ export async function playerSkill(i) {
   if (!beginPlayerAct()) return;
   const bid = battleSeq, mon = S.battle.monster, r = castSkill(sk, mon);
   PD.emit('skill', { skill: sk, monster: mon, result: r });
-  lunge(true); heroes.battle.play('skill'); fxSkill(sk, r.crit);
+  // 전용 모션이 있는 스킬: 모션을 틀고 발사 프레임(배속 반영)까지 기다린 뒤 피해·이펙트를 적용. 스킵 모드·모션 없는 스킬은 예전처럼 즉시
+  const mo = S.battleSpeed !== 'skip' && SKILL_MOTION[sk.name];
+  if (mo) {
+    const rate = S.battleSpeed === 2 ? 2 : 1;
+    heroes.battle.play(mo[0], { color: mo[1], rate }); fxSkillCast(sk);
+    await wait(skillReleaseMs(mo[0], rate));
+    if (bid !== battleSeq) return;
+    restartAnim($('enemy-actor'), 'hurt'); monsterAnim($('monster-battle-canvas'), 'hit'); fxSkillHit(sk, r.crit);
+  } else { lunge(true); heroes.battle.play('skill'); fxSkill(sk, r.crit); }
   mon.hp = Math.max(0, mon.hp - r.dmg);
   FX.shake('battle-viewport', 180, 7); await FX.hitStop(hs(70));
   if (bid !== battleSeq) return;

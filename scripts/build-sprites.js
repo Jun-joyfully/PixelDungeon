@@ -6,7 +6,9 @@
 //   - 첫 칸은 PixelLab 이 넣어 준 시작 그림(기준 이미지)이라 건너뛰고, 그 뒤 칸들을 순서대로 쓴다.
 //   - 빈 칸(완전 투명)은 무시한다.
 // 출력:
-//   - public/assets/hero_atlas.png / .json         : 영웅 9동작 x 8프레임 (128x128 칸)
+//   - public/assets/hero_atlas.png / .json         : 영웅 16동작 (기본 9동작 x 8프레임 + 스킬 동작 7종 x 12프레임, 128x128 칸)
+//   - public/assets/hero_skillfx.png               : 스킬 동작 시트 속 빛(베기 궤적·손바닥 파동 등)만 따로 뺀 흰~회색 층 (hero_atlas 와 같은 칸 배치).
+//                                                    게임에서 스킬 색으로 물들여 몸 위에 겹쳐 그린다. 몸 층(hero_atlas)에는 이 빛이 빠져 있다.
 //   - public/assets/monsters/<id>.png / .json       : 몬스터 동작별 1줄 (128x128 칸)
 // 영웅 아틀라스 JSON 의 내용은 src/engine/core.js 의 HERO_ATLAS 와 같아야 한다 (빌드 결과에 박혀 들어감).
 // 몬스터 JSON 의 anims/fps 는 core.js 의 MON_SPRITES 와 같아야 한다.
@@ -48,27 +50,88 @@ function framesOf(file) {
   }
   return out.slice(1);
 }
+// ----- 스킬 동작 시트의 '빛' 분리 -----
+// PixelLab 이 시트 안에 직접 그려 넣은 하늘색·분홍·노란 빛을 몸 층과 이펙트 층으로 나눈다 (스킬마다 색을 바꿔 덧칠하려고).
+// 판정: 첫 칸(기준 그림) 팔레트에 없는 색이면서 (팔레트와 멀다 | 밝은 청록·분홍 | 아주 밝다). 큰 밝은 덩어리는 통째로.
+function hls(r, g, b) { // r,g,b: 0~1 → [색상 0~360, 밝기 0~1, 채도 0~1] (파이썬 colorsys 와 같은 식)
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mn + mx) / 2;
+  if (mx === mn) return [0, l, 0];
+  const d = mx - mn, s = l <= 0.5 ? d / (mx + mn) : d / (2 - mx - mn);
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [((h * 60) + 360) % 360, l, s];
+}
+// 시트의 첫 칸(빈 칸 제외 첫 번째)에 쓰인 색 목록
+function refPalette(file) {
+  const img = readPng(readFileSync(root + file)), cols = img.width / SRC, rows = img.height / SRC;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const f = crop(img, c * SRC, r * SRC, SRC, SRC);
+    if (bottom(f) < 0) continue;
+    const set = new Map();
+    for (let i = 0; i < f.data.length; i += 4) if (f.data[i + 3] >= 128) set.set((f.data[i] << 16) | (f.data[i + 1] << 8) | f.data[i + 2], [f.data[i], f.data[i + 1], f.data[i + 2]]);
+    return [...set.values()];
+  }
+  return [];
+}
+// 프레임 하나 → { body, fx }. body = 이펙트 픽셀을 지운 영웅, fx = 그 픽셀만 (밝기만 남긴 흰~회색, 알파는 그대로)
+function splitFx(f, pal) {
+  const n = f.width * f.height, d = f.data, fx = new Uint8Array(n), L = new Float32Array(n);
+  for (let p = 0; p < n; p++) {
+    const i = p * 4; if (d[i + 3] < 128) continue;
+    const [h, l, s] = hls(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255); L[p] = l;
+    let m = 1e9; for (const c of pal) { const e = (d[i] - c[0]) ** 2 + (d[i + 1] - c[1]) ** 2 + (d[i + 2] - c[2]) ** 2; if (e < m) m = e; }
+    m = Math.sqrt(m);
+    const tint = l > 0.6 && s > 0.25 && ((h >= 150 && h <= 215) || (h >= 260 && h <= 345));
+    if (m > 12 && (m > 60 || tint || l > 0.85)) fx[p] = 1;
+  }
+  // 밝은 덩어리(밝기 > 0.72, 8방향 연결)가 45픽셀보다 크고 붉은 기운이 돌거나 아주 밝으면 통째로 이펙트 (푸른 회색 칼날 하이라이트는 제외)
+  const seen = new Uint8Array(n);
+  for (let p0 = 0; p0 < n; p0++) {
+    if (seen[p0] || d[p0 * 4 + 3] < 128 || L[p0] <= 0.72) continue;
+    const comp = [p0], q = [p0]; seen[p0] = 1; let sr = 0, sg = 0, sl = 0;
+    while (q.length) {
+      const p = q.pop(), x = p % f.width, y = (p / f.width) | 0; sr += d[p * 4]; sg += d[p * 4 + 1]; sl += L[p];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= f.width || Y >= f.height) continue;
+        const o = Y * f.width + X; if (seen[o] || d[o * 4 + 3] < 128 || L[o] <= 0.72) continue;
+        seen[o] = 1; comp.push(o); q.push(o);
+      }
+    }
+    const k = comp.length;
+    if (k > 45 && (sr / k >= sg / k + 8 || sl / k > 0.92)) for (const p of comp) fx[p] = 1;
+  }
+  const body = blank(f.width, f.height), fxImg = blank(f.width, f.height);
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    if (!fx[p]) { body.data.set(d.subarray(i, i + 4), i); continue; }
+    const v = Math.min(255, Math.round(L[p] * 255 * 1.1));
+    fxImg.data.set([v, v, v, d[i + 3]], i);
+  }
+  return { body, fx: fxImg };
+}
 // 아틀라스 만들기. rows = [[동작이름, 파일], ...], shift = 프레임을 아래로 내릴 픽셀(발을 칸 바닥에 붙이기),
 // maxFrames = 동작당 최대 프레임 수. 내린 뒤 칸 밖으로 나가면 그 프레임만 덜 내린다.
 // rows 의 세 번째 값 { skip: n, max: m, pick: [..], shift: s } : 앞쪽 n 프레임을 더 버리고 최대 m 프레임만 쓴다 (어긋난 프레임 제거용).
 // pick 이 있으면 그 순서대로 프레임을 골라 쓴다 (예: 시작·멈춤 자세를 빼고 반복 가능한 구간만 쓰기).
 // shift 가 있으면 그 줄만 전체 shift 대신 이 값으로 내린다 (이미 발이 칸 바닥에 맞춰진 그림으로 만든 동작용).
+// fx: true 면 이 줄의 빛을 분리해 몸은 atlas, 빛은 fxAtlas 에 같은 칸 위치로 넣는다.
 function buildAtlas(rows, { shift, maxFrames, suffix = '' }) {
   const lists = rows.map(([, file, o]) => {
-    const f = framesOf(file);
-    if (o?.pick) return o.pick.map(i => f[i]); // 프레임 순서를 직접 지정 (0 = 시작 그림 다음 칸)
-    return f.slice(o?.skip || 0).slice(0, o?.max || maxFrames);
+    const f = framesOf(file), pal = o?.fx ? refPalette(file) : null;
+    const picked = o?.pick ? o.pick.map(i => f[i]) // 프레임 순서를 직접 지정 (0 = 시작 그림 다음 칸)
+      : f.slice(o?.skip || 0).slice(0, o?.max || maxFrames);
+    return picked.map(src => pal ? { src, ...splitFx(src, pal) } : { src, body: src, fx: null });
   });
   const cols = Math.max(...lists.map(l => l.length));
-  const atlas = blank(cols * CELL, rows.length * CELL), anims = {};
+  const atlas = blank(cols * CELL, rows.length * CELL), fxAtlas = blank(cols * CELL, rows.length * CELL), anims = {};
   rows.forEach(([name, , o], r) => {
     anims[name + suffix] = lists[r].map((f, c) => {
-      const dy = Math.min(o?.shift ?? shift, CELL - 1 - bottom(f));
-      draw(atlas, f, c * CELL, r * CELL + dy);
+      const dy = Math.min(o?.shift ?? shift, CELL - 1 - bottom(f.src));
+      draw(atlas, f.body, c * CELL, r * CELL + dy);
+      if (f.fx) draw(fxAtlas, f.fx, c * CELL, r * CELL + dy);
       return [c * CELL, r * CELL, CELL, CELL];
     });
   });
-  return { atlas, anims };
+  return { atlas, fxAtlas, anims };
 }
 
 function buildHero() {
@@ -81,12 +144,16 @@ function buildHero() {
     ['idle', dir + 'idle_breath.png', { shift: 0 }], ['walk', dir + 'walk_c.png'], ['run', dir + 'run_loop.png', { skip: 1, shift: 0 }],
     ['attack', dir + 'attack.png'], ['guard', dir + 'guard_a.png'], ['hit', dir + 'hit.png'],
     ['death', dir + 'death.png'], ['skill', dir + 'skill.png'], ['drink', dir + 'drink.png'],
+    // 스킬 동작 7종 (12프레임). 기준 그림이 idle 0프레임이라 발이 이미 칸 바닥에 맞아 shift 0. fx: 시트 속 빛은 따로 뺀다.
+    // 'skill' 줄은 S7(회전 베기)·S8(돌진 찌르기)이 아직 없어 해당 스킬과 모드 스킬이 계속 쓴다.
+    ...['s1', 's2', 's3', 's4', 's5', 's6', 's9'].map(n => ['skill_' + n, dir + 'skill_' + n + '.png', { shift: 0, max: 12, fx: true }]),
   ];
   // PixelLab 프레임은 발이 y=113 근처 → 12px 내려 칸 바닥(125)에 맞춘다.
-  const { atlas, anims } = buildAtlas(rows, { shift: 12, maxFrames: 8, suffix: '_right' });
+  const { atlas, fxAtlas, anims } = buildAtlas(rows, { shift: 12, maxFrames: 8, suffix: '_right' });
   const json = { cellW: CELL, cellH: CELL, width: atlas.width, height: atlas.height, anims, layers: ['body', 'clothes', 'equipment', 'sword', 'head', 'eyes', 'effects'] };
   writeFileSync(root + 'public/assets/hero_atlas.png', writePng(atlas));
   writeFileSync(root + 'public/assets/hero_atlas.json', JSON.stringify(json));
+  writeFileSync(root + 'public/assets/hero_skillfx.png', writePng(fxAtlas));
   console.log(`hero: ${rows.length} anims, ${atlas.width}x${atlas.height}`);
 }
 

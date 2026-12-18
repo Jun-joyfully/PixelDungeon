@@ -20,6 +20,15 @@
 
 ---
 
+## v0.9.1 — 2026-12-18
+
+### [그래픽] 스킬 전용 모션 7종 적용 (25개 스킬)
+- **파일:** `scripts/build-sprites.js` (`splitFx`, `buildAtlas`), `public/assets/hero_atlas.{png,json}`, `public/assets/hero_skillfx.png`(신규), `src/engine/core.js` (`HERO_ATLAS`, `HERO_FPS`, `HERO_BLADE`, `SKILL_MOTION`, `HeroView`, `fxSkillCast/fxSkillHit`), `src/engine/battle.js` → `playerSkill()`
+- **변경 전 → 후:** 모든 스킬이 8프레임 `skill` 동작 하나 → S1·S2·S3·S4·S5·S6·S9 모션 7종(12프레임)을 스킬 25개에 나눠 적용. S7·S8 대응 스킬(질풍 베기·전격 찌르기·칼날 선풍)과 모드 스킬은 예전 동작 그대로.
+- **레이어 분리:** 시트를 몸(`hero_atlas`)과 이펙트(회색조 `hero_skillfx`)로 나눠, 이펙트를 스킬 색으로 물들여 몸 위에 덮어 그림. 기존 9개 동작은 픽셀 단위로 동일함을 확인.
+- **타이밍:** 발사 프레임(S1=10, S2=5, S3=6, S4=6, S5=8, S6=9, S9=8)까지 기다린 뒤 피해·이펙트·몬스터 피격이 터짐. 2배속이면 모션도 2배로 재생. 스킵 모드는 기존대로 즉시 계산.
+- **영향:** 칼은 항상 왼손(화면 오른쪽), 마법 이펙트는 시트 그대로(좌우 반전 없음). 무기 오라 위치표(`HERO_BLADE`)는 몸 레이어에서 자동 추출, 칼이 빛으로 바뀌는 프레임은 오라 없음. `S` 저장 구조 변경 없음.
+
 ## v0.9.0 — 2026-12-17
 
 ### [그래픽] 타이틀 배경을 코드로 그린 픽셀 아트로 교체

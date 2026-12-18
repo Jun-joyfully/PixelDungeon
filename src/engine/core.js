@@ -9,7 +9,7 @@ import { sfx } from './sfx.js';
 //   anims['<동작>_<방향>'] = [[x, y, w, h], ...] : 시트 PNG 에서 잘라낼 프레임 사각형 목록 (동작마다 8프레임)
 //   cellW/cellH : 한 프레임 크기(128x128). HeroView 캔버스 크기도 이 값으로 맞춘다.
 //   scripts/build-sprites.js 가 public/assets/hero_atlas.json 으로 같은 값을 만든다. 영웅 그림을 바꾸면 그 JSON 을 여기로 옮길 것.
-const HERO_ATLAS = {"cellW":128,"cellH":128,"width":1024,"height":1152,"anims":{"idle_right":[[0,0,128,128],[128,0,128,128],[256,0,128,128],[384,0,128,128],[512,0,128,128],[640,0,128,128],[768,0,128,128],[896,0,128,128]],"walk_right":[[0,128,128,128],[128,128,128,128],[256,128,128,128],[384,128,128,128],[512,128,128,128],[640,128,128,128],[768,128,128,128],[896,128,128,128]],"run_right":[[0,256,128,128],[128,256,128,128],[256,256,128,128],[384,256,128,128],[512,256,128,128],[640,256,128,128],[768,256,128,128]],"attack_right":[[0,384,128,128],[128,384,128,128],[256,384,128,128],[384,384,128,128],[512,384,128,128],[640,384,128,128],[768,384,128,128],[896,384,128,128]],"guard_right":[[0,512,128,128],[128,512,128,128],[256,512,128,128],[384,512,128,128],[512,512,128,128],[640,512,128,128],[768,512,128,128],[896,512,128,128]],"hit_right":[[0,640,128,128],[128,640,128,128],[256,640,128,128],[384,640,128,128],[512,640,128,128],[640,640,128,128],[768,640,128,128],[896,640,128,128]],"death_right":[[0,768,128,128],[128,768,128,128],[256,768,128,128],[384,768,128,128],[512,768,128,128],[640,768,128,128],[768,768,128,128],[896,768,128,128]],"skill_right":[[0,896,128,128],[128,896,128,128],[256,896,128,128],[384,896,128,128],[512,896,128,128],[640,896,128,128],[768,896,128,128],[896,896,128,128]],"drink_right":[[0,1024,128,128],[128,1024,128,128],[256,1024,128,128],[384,1024,128,128],[512,1024,128,128],[640,1024,128,128],[768,1024,128,128],[896,1024,128,128]]},"layers":["body","clothes","equipment","sword","head","eyes","effects"]};
+const HERO_ATLAS = {"cellW":128,"cellH":128,"width":1536,"height":2048,"anims":{"idle_right":[[0,0,128,128],[128,0,128,128],[256,0,128,128],[384,0,128,128],[512,0,128,128],[640,0,128,128],[768,0,128,128],[896,0,128,128]],"walk_right":[[0,128,128,128],[128,128,128,128],[256,128,128,128],[384,128,128,128],[512,128,128,128],[640,128,128,128],[768,128,128,128],[896,128,128,128]],"run_right":[[0,256,128,128],[128,256,128,128],[256,256,128,128],[384,256,128,128],[512,256,128,128],[640,256,128,128],[768,256,128,128]],"attack_right":[[0,384,128,128],[128,384,128,128],[256,384,128,128],[384,384,128,128],[512,384,128,128],[640,384,128,128],[768,384,128,128],[896,384,128,128]],"guard_right":[[0,512,128,128],[128,512,128,128],[256,512,128,128],[384,512,128,128],[512,512,128,128],[640,512,128,128],[768,512,128,128],[896,512,128,128]],"hit_right":[[0,640,128,128],[128,640,128,128],[256,640,128,128],[384,640,128,128],[512,640,128,128],[640,640,128,128],[768,640,128,128],[896,640,128,128]],"death_right":[[0,768,128,128],[128,768,128,128],[256,768,128,128],[384,768,128,128],[512,768,128,128],[640,768,128,128],[768,768,128,128],[896,768,128,128]],"skill_right":[[0,896,128,128],[128,896,128,128],[256,896,128,128],[384,896,128,128],[512,896,128,128],[640,896,128,128],[768,896,128,128],[896,896,128,128]],"drink_right":[[0,1024,128,128],[128,1024,128,128],[256,1024,128,128],[384,1024,128,128],[512,1024,128,128],[640,1024,128,128],[768,1024,128,128],[896,1024,128,128]],"skill_s1_right":[[0,1152,128,128],[128,1152,128,128],[256,1152,128,128],[384,1152,128,128],[512,1152,128,128],[640,1152,128,128],[768,1152,128,128],[896,1152,128,128],[1024,1152,128,128],[1152,1152,128,128],[1280,1152,128,128],[1408,1152,128,128]],"skill_s2_right":[[0,1280,128,128],[128,1280,128,128],[256,1280,128,128],[384,1280,128,128],[512,1280,128,128],[640,1280,128,128],[768,1280,128,128],[896,1280,128,128],[1024,1280,128,128],[1152,1280,128,128],[1280,1280,128,128],[1408,1280,128,128]],"skill_s3_right":[[0,1408,128,128],[128,1408,128,128],[256,1408,128,128],[384,1408,128,128],[512,1408,128,128],[640,1408,128,128],[768,1408,128,128],[896,1408,128,128],[1024,1408,128,128],[1152,1408,128,128],[1280,1408,128,128],[1408,1408,128,128]],"skill_s4_right":[[0,1536,128,128],[128,1536,128,128],[256,1536,128,128],[384,1536,128,128],[512,1536,128,128],[640,1536,128,128],[768,1536,128,128],[896,1536,128,128],[1024,1536,128,128],[1152,1536,128,128],[1280,1536,128,128],[1408,1536,128,128]],"skill_s5_right":[[0,1664,128,128],[128,1664,128,128],[256,1664,128,128],[384,1664,128,128],[512,1664,128,128],[640,1664,128,128],[768,1664,128,128],[896,1664,128,128],[1024,1664,128,128],[1152,1664,128,128],[1280,1664,128,128],[1408,1664,128,128]],"skill_s6_right":[[0,1792,128,128],[128,1792,128,128],[256,1792,128,128],[384,1792,128,128],[512,1792,128,128],[640,1792,128,128],[768,1792,128,128],[896,1792,128,128],[1024,1792,128,128],[1152,1792,128,128],[1280,1792,128,128],[1408,1792,128,128]],"skill_s9_right":[[0,1920,128,128],[128,1920,128,128],[256,1920,128,128],[384,1920,128,128],[512,1920,128,128],[640,1920,128,128],[768,1920,128,128],[896,1920,128,128],[1024,1920,128,128],[1152,1920,128,128],[1280,1920,128,128],[1408,1920,128,128]]},"layers":["body","clothes","equipment","sword","head","eyes","effects"]};
 const HERO_ATLAS_URI = 'assets/hero_atlas.png';
 // ===== 게임 데이터 테이블 =====
 // localStorage 저장 키. 저장 구조가 호환 안 되게 바뀌면 V 숫자를 올려 옛 저장을 무시한다.
@@ -1542,6 +1542,14 @@ const HERO_BLADE = {
   death: [[115,72,91,85],[111,72,87,85],[108,71,84,84],[104,70,80,83],[95,59,86,85],[120,116,106,112],[120,121,96,114],[120,121,96,114]],
   skill: [[94,39,89,64],[81,33,85,59],[79,28,85,57],[78,28,85,57],[76,28,84,57],[94,88,98,101],[126,75,97,94],[118,73,94,86]],
   drink: [[117,94,88,92],[107,114,86,96],[105,113,82,94],[103,112,81,94],[103,112,81,94],[105,112,82,93],[117,92,88,90],[117,72,97,83]],
+  // 새 스킬 모션 7종: 몸 레이어에서 뽑은 값 (칼이 빛 이펙트로 바뀌는 프레임은 null → 오라 없음)
+  skill_s1: [[104,54,88,79],[92,45,87,74],[91,44,87,62],[91,44,88,70],null,null,null,null,null,null,null,[119,74,92,88]],
+  skill_s2: [[116,73,89,87],[116,73,89,87],[116,73,89,87],[120,73,93,87],[116,73,89,87],[115,73,89,87],[116,73,89,87],[116,73,89,87],[116,73,89,87],[116,73,89,87],[116,73,89,87],[116,73,89,87]],
+  skill_s3: [[119,73,91,85],[118,68,91,81],[115,63,89,79],[113,61,88,77],[119,65,93,81],[118,82,89,89],[115,86,87,90],[117,88,86,90],[107,89,88,91],[117,83,96,88],[118,78,89,88],[116,73,89,87]],
+  skill_s4: [[117,66,92,82],[116,65,90,81],[116,65,90,81],[114,67,88,83],[109,70,84,86],null,[101,116,111,101],[104,86,83,96],[104,86,83,96],[106,83,79,97],[110,78,83,91],[116,73,89,87]],
+  skill_s5: [[114,69,88,84],[113,68,87,84],[113,68,87,84],[113,68,87,84],[113,68,87,84],[113,68,87,84],[113,68,87,84],[112,80,84,90],[112,80,84,90],[112,80,84,90],[114,77,86,89],[116,73,89,87]],
+  skill_s6: [[118,79,89,88],[118,79,89,88],[118,79,89,88],[118,79,89,88],[118,79,89,88],[118,79,89,88],[118,79,89,88],[118,79,89,88],[118,79,89,88],[118,79,89,88],[116,73,89,87],[116,73,89,87]],
+  skill_s9: [[106,39,93,66],[66,6,77,34],[39,5,62,26],[37,5,60,26],[36,5,59,26],[35,5,58,26],[38,5,61,26],[121,60,106,71],[120,61,104,73],[119,63,97,79],[117,69,92,85],[116,73,89,87]],
 };
 
 // ===== 무기 오라 =====
@@ -1651,15 +1659,33 @@ heroImg.onerror = () => {
   heroViews.forEach(v => v.draw());
 };
 heroImg.src = HERO_ATLAS_URI;
+// 스킬 모션의 이펙트 레이어(회색조, 몸 시트와 같은 칸 좌표). 스킬 색으로 물들여 몸 위에 덮어 그린다
+const heroFxImg = new Image();
+heroFxImg.onload = () => heroViews.forEach(v => v.draw());
+heroFxImg.src = 'assets/hero_skillfx.png';
 
 // 동작별 초당 프레임. 8/.6 처럼 쓴 것은 '8프레임을 0.6초에 재생' 이라는 뜻.
-const HERO_FPS = { idle: 8 / 1.2, walk: 16, run: 20, attack: 32, guard: 12, hit: 28, death: 8 / .75, skill: 8 / .4375, drink: 8 / 1 };
+const HERO_FPS = { idle: 8 / 1.2, walk: 16, run: 20, attack: 32, guard: 12, hit: 28, death: 8 / .75, skill: 8 / .4375, drink: 8 / 1,
+  skill_s1: 12, skill_s2: 12, skill_s3: 12, skill_s4: 12, skill_s5: 12, skill_s6: 12, skill_s9: 12 };
+// 스킬 모션 7종: 이름 → [모션, 이펙트 색]. 발사 프레임(1부터 센 번호)에서 데미지·이펙트가 터진다. 모션 없는 스킬은 예전 'skill' 동작 그대로
+const MOTION_RELEASE = { skill_s1: 10, skill_s2: 5, skill_s3: 6, skill_s4: 6, skill_s5: 8, skill_s6: 9, skill_s9: 8 };
+const SKILL_MOTION = {
+  '화염 강타': ['skill_s1', '#ff5a3c'], '영혼 흡수격': ['skill_s1', '#6a8cff'], '암흑 참격': ['skill_s1', '#8a3cd8'], '성광 일섬': ['skill_s1', '#ffe27a'], '차원 절단': ['skill_s1', '#b46cff'], '신살의 붉은 섬광': ['skill_s1', '#ff2a3a'],
+  '얼음 송곳': ['skill_s2', '#bfeaff'], '수류 강타': ['skill_s2', '#5ab4ff'], '빙결 파멸창': ['skill_s2', '#7ad0ff'], '용염 브레스': ['skill_s2', '#ff7a2a'],
+  '바위 투척': ['skill_s3', '#b08a5a'], '천벌의 뇌창': ['skill_s3', '#ffe84a'],
+  '맹독 파동': ['skill_s4', '#6bdc4a'], '대지 분쇄': ['skill_s4', '#a8784a'],
+  '번개 일격': ['skill_s5', '#ffe55a'], '뇌신 강림': ['skill_s5', '#ffd84a'], '성스러운 심판': ['skill_s5', '#fff0a0'], '메테오 스트라이크': ['skill_s5', '#ff5a2a'], '절대영도 붕괴': ['skill_s5', '#cfeaff'], '종말의 별똥별': ['skill_s5', '#ffb0ff'],
+  '서리 폭풍': ['skill_s6', '#aee8ff'], '화염 폭발': ['skill_s6', '#ff9a3a'], '심연의 어둠폭풍': ['skill_s6', '#5a2a9a'], '시공 붕괴: 빅뱅': ['skill_s6', '#8a6aff'],
+  '창세의 빛: 오메가': ['skill_s9', '#fff4c0'],
+};
+// 발사 프레임 중간까지 걸리는 시간(ms). rate 는 재생 배속(2배속이면 2)
+function skillReleaseMs(anim, rate = 1) { return (MOTION_RELEASE[anim] - 0.5) / HERO_FPS[anim] / rate * 1000; }
 // 캔버스 하나에 주인공 애니메이션을 그리는 객체. still=true 면 프레임 진행 없이 정지 그림.
 // 주의: 생성 시 heroViews 에 등록되며 해제 코드가 없다 (캔버스가 DOM 에서 빠지면 step 이 건너뛸 뿐).
 class HeroView {
   constructor(cv, dir = 'right', still = false) {
     this.still = still; this.cv = cv; this.dir = dir; this.anim = 'idle'; this.t = 0; this.loop = true; this.onEnd = null; this.hold = false;
-    this.costume = null; this.fxT = 0; // costume: 미리보기용 코스튬 { skin, aura, circle } (없으면 장착 중인 코스튬)
+    this.fxColor = null; this.rate = 1; this.costume = null; this.fxT = 0; // costume: 미리보기용 코스튬 { skin, aura, circle } (없으면 장착 중인 코스튬)
     cv.width = HERO_ATLAS.cellW; cv.height = HERO_ATLAS.cellH;
     this.ctx = cv.getContext('2d'); this.ctx.imageSmoothingEnabled = false;
     heroViews.add(this); this.draw();
@@ -1667,15 +1693,15 @@ class HeroView {
   frames() { return HERO_ATLAS.anims[this.anim + '_' + this.dir] || HERO_ATLAS.anims['idle_' + this.dir]; }
   costumes() { return this.costume || S.hero?.costumes; }
   // anim 재생. loop=false면 마지막 프레임 후 onEnd 호출(hold=true면 마지막 프레임 유지)
-  play(anim, { loop = false, onEnd = null, hold = false } = {}) {
-    this.anim = anim; this.t = 0; this.loop = loop; this.onEnd = onEnd; this.hold = hold; this.draw();
+  play(anim, { loop = false, onEnd = null, hold = false, color = null, rate = 1 } = {}) {
+    this.anim = anim; this.fxColor = color; this.rate = rate; this.t = 0; this.loop = loop; this.onEnd = onEnd; this.hold = hold; this.draw();
   }
   idle() { this.play('idle', { loop: true }); }
   step(dt) {
     if (this.still) return;
     if (!this.cv.isConnected || !this.cv.offsetParent) return;
     const n = this.frames().length, before = Math.floor(this.t * HERO_FPS[this.anim]);
-    this.t += dt;
+    this.t += dt * this.rate;
     let f = Math.floor(this.t * HERO_FPS[this.anim]);
     if (!this.loop && f >= n) {
       if (this.hold) { this.t = (n - 0.001) / HERO_FPS[this.anim]; f = n - 1; }
@@ -1727,6 +1753,17 @@ class HeroView {
         this.ctx.fillRect(0, 0, w, h);
       }
       this.ctx.restore();
+    }
+
+    // 스킬 모션의 이펙트 레이어: 스킬 색을 곱한 뒤(multiply) 모양만 남기고(destination-in), 은은한 가산(lighter) 한 겹을 더 얹음
+    if (this.fxColor && heroFxImg.complete && heroFxImg.naturalWidth) {
+      const tc = this.fxTmp || (this.fxTmp = document.createElement('canvas')); tc.width = w; tc.height = h;
+      const g = tc.getContext('2d'); g.imageSmoothingEnabled = false;
+      g.drawImage(heroFxImg, x, y, w, h, 0, 0, w, h);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = this.fxColor; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(heroFxImg, x, y, w, h, 0, 0, w, h);
+      this.ctx.drawImage(tc, 0, 0);
+      this.ctx.save(); this.ctx.globalCompositeOperation = 'lighter'; this.ctx.globalAlpha = 0.35; this.ctx.drawImage(tc, 0, 0); this.ctx.restore();
     }
 
     // 무기 오라: 칼날 위치표(HERO_BLADE)를 따라 그림
@@ -1996,10 +2033,15 @@ const SKILL_FX = {
   '시공 붕괴: 빅뱅': (h, m, P) => { sp('blackHole', { x: m.x, y: m.cy + 40 }, { cut: 0.8, speed: 1.4 }); sp('plasmaExplosion', { x: m.x, y: m.cy, palette: P }, { speed: 1.2, delay: 0.55 }); sp('smallExplosion', { x: m.x, y: m.y }, { speed: 1.8, cut: 2, delay: 0.6 }); },
 };
 // 스킬 연출 진입점: 효과음 + 시전자 발밑 마법진 + 스킬별 연출 + 치명타면 큰 별 폭발
-function fxSkill(sk, crit) {
+// 모션 스킬은 시전(마법진·기 모으는 소리)과 명중(이펙트·타격음)을 나눠 부른다. 모션 없는 스킬은 fxSkill 이 둘을 한꺼번에
+function fxSkillCast(sk) {
+  const { h } = battleAnchors(), P = skillPal(sk.name, sk.grade);
+  sfx('skill'); sp('skillSigil', { x: h.x, y: h.y, palette: P, radius: 26 }, { speed: 1.4 });
+}
+function fxSkill(sk, crit) { fxSkillCast(sk); fxSkillHit(sk, crit); }
+function fxSkillHit(sk, crit) {
   const { h, m } = battleAnchors(), P = skillPal(sk.name, sk.grade);
-  sfx('skill'); sfx('skillHit', 120); sfx('skillChime', 130); if (crit) sfx('crit', 200);
-  sp('skillSigil', { x: h.x, y: h.y, palette: P, radius: 26 }, { speed: 1.4 });
+  sfx('skillHit', 120); sfx('skillChime', 130); if (crit) sfx('crit', 200);
   (SKILL_FX[sk.name] || ((h, m, P) => sp('crescentSlash', { x: m.x - 34, y: m.cy + 30, palette: P })))(h, m, P);
   if (crit) sp('starPop', { x: m.x, y: m.cy, size: 24, palette: PAL.legendary }, { delay: 0.2 });
 }
@@ -2034,5 +2076,5 @@ function fxChest(canvasId, grade, sold, multi) {
 
 // 다른 모듈(store/battle/actions/UI)에서 쓰는 전부를 한 번에 내보낸다.
 export {
-  HERO_ATLAS, HERO_ATLAS_URI, SAVE_KEY, GRADES, GRADE_COLOR, GRADE_CLASS, GRADE_ALIAS, rankOf, TRAIN, CHEST_LV, EQUIP, SELL, SKILL_REFUND, SKILLS, PET_TYPES, PET_BY_ID, COSTUMES, ACHIEVEMENTS, RAID_BOSSES, CODEX_REWARDS, SKILL_ICON_MOD, SKILL_BY_NAME, REROLL_COST, OPT_RANKS, OPT_TYPES, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, CODEX_ENGRAVE_BASE, SKILL_CODEX_PCT, CODEX, STAT_DESC, STAT_SHORT, RELICS, RELIC_RATES, NORMAL_MONSTERS, ELITE_MONSTERS, BOSS_MONSTERS, SWORD_POOL, ARMOR_POOL, ITEM_ICON_MOD, WORLDS, r1, fmt, rint, pick, newEquip, newSkill, defaultState, S, save, load, sanitize, unlockCodex, codexBonus, relicBonus, runeSetTier, runeBonus, costumeBonus, codexRewardBonus, petBonus, totalSteps, equipBonus, stats, maxHp, dmgReduction, withHpDelta, trainCost, buyTrain, curWorld, makeMonster, monsterTaken, heroTaken, goldScale, normalGold, raidGold, petAwaken, ownedSkill, skillEst, basicAttack, castSkill, rollOption, optText, sortedSkills, rollGrade, getChestMultiPulls, addChestExp, rewardText, grantReward, openOne, STAR_NAMES, isMaxed, canRankUp, rankUpTarget, rankUpCost, doRankUp, canInfuseRainbow, doInfuseRainbow, enhanceStatus, nextStepLabel, starBadge, stepUp, enhanceInfo, enhanceTry, synthRune, synthAll, grantRunes, engraveCost, engrave, engraveAll, codexTotal, codexCount, excavate, grid, R, shadow, prep, MON, DRAGON, drawDragon, drawMonster, monsterAnim, MON_SPRITES, drawPet, SWORD_STYLE, drawSwordIcon, ARMOR_ROWS, ARMOR_PAL, drawArmorIcon, has, skillKind, drawSkillIcon, drawRelicIcon, drawItemIcon, drawTitleBackdrop, drawBattleBackdrop, drawForgeBackdrop, heroImg, heroReady, heroViews, HERO_FPS, HeroView, HERO_BLADE, AURA_FX, drawWeaponAura, mountCostumePreview, heroLast, heroTick, drawFallbackHero, PAL, gradePal, skillPal, FX, BFX, battleAnchors, sp, fxHeroSlash, fxEnemyHit, fxBossBreath, fxPotion, fxVictory, fxHeroDeath, fxRunIn, projectile, SKILL_FX, fxSkill, FFX, forgeAnchor, fxForgeTap, fxForgeSuccess, fxForgeFail, fxChest, SKILL_PAL_MOD,
+  HERO_ATLAS, HERO_ATLAS_URI, SKILL_MOTION, skillReleaseMs, fxSkillCast, fxSkillHit, SAVE_KEY, GRADES, GRADE_COLOR, GRADE_CLASS, GRADE_ALIAS, rankOf, TRAIN, CHEST_LV, EQUIP, SELL, SKILL_REFUND, SKILLS, PET_TYPES, PET_BY_ID, COSTUMES, ACHIEVEMENTS, RAID_BOSSES, CODEX_REWARDS, SKILL_ICON_MOD, SKILL_BY_NAME, REROLL_COST, OPT_RANKS, OPT_TYPES, RUNE_TYPES, RUNE_TIERS, RUNE_SETS, CODEX_ENGRAVE_BASE, SKILL_CODEX_PCT, CODEX, STAT_DESC, STAT_SHORT, RELICS, RELIC_RATES, NORMAL_MONSTERS, ELITE_MONSTERS, BOSS_MONSTERS, SWORD_POOL, ARMOR_POOL, ITEM_ICON_MOD, WORLDS, r1, fmt, rint, pick, newEquip, newSkill, defaultState, S, save, load, sanitize, unlockCodex, codexBonus, relicBonus, runeSetTier, runeBonus, costumeBonus, codexRewardBonus, petBonus, totalSteps, equipBonus, stats, maxHp, dmgReduction, withHpDelta, trainCost, buyTrain, curWorld, makeMonster, monsterTaken, heroTaken, goldScale, normalGold, raidGold, petAwaken, ownedSkill, skillEst, basicAttack, castSkill, rollOption, optText, sortedSkills, rollGrade, getChestMultiPulls, addChestExp, rewardText, grantReward, openOne, STAR_NAMES, isMaxed, canRankUp, rankUpTarget, rankUpCost, doRankUp, canInfuseRainbow, doInfuseRainbow, enhanceStatus, nextStepLabel, starBadge, stepUp, enhanceInfo, enhanceTry, synthRune, synthAll, grantRunes, engraveCost, engrave, engraveAll, codexTotal, codexCount, excavate, grid, R, shadow, prep, MON, DRAGON, drawDragon, drawMonster, monsterAnim, MON_SPRITES, drawPet, SWORD_STYLE, drawSwordIcon, ARMOR_ROWS, ARMOR_PAL, drawArmorIcon, has, skillKind, drawSkillIcon, drawRelicIcon, drawItemIcon, drawTitleBackdrop, drawBattleBackdrop, drawForgeBackdrop, heroImg, heroReady, heroViews, HERO_FPS, HeroView, HERO_BLADE, AURA_FX, drawWeaponAura, mountCostumePreview, heroLast, heroTick, drawFallbackHero, PAL, gradePal, skillPal, FX, BFX, battleAnchors, sp, fxHeroSlash, fxEnemyHit, fxBossBreath, fxPotion, fxVictory, fxHeroDeath, fxRunIn, projectile, SKILL_FX, fxSkill, FFX, forgeAnchor, fxForgeTap, fxForgeSuccess, fxForgeFail, fxChest, SKILL_PAL_MOD,
 };
