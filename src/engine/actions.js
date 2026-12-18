@@ -97,15 +97,13 @@ const READY = '🔨 모루가 준비되었습니다. 강화를 시도해 보세�
 // 둘 다 기록(ticker)을 비우고 배너를 준비 문구로 되돌린다.
 export function goForge(t = S.forgeTarget) { S.forgeTarget = t; save(); UI.ticker = []; setBanner(READY); switchScene('scene-forge'); }
 export function forgeTab(t) { if (UI.forgeBusy) return; S.forgeTarget = t; save(); UI.ticker = []; setBanner(READY); }
-// 망치 CSS 애니메이션 재시작(리플로우 트릭) + 망치질 이펙트
-function hammerTap() { const hm = document.getElementById('forge-hammer'); hm.classList.remove('tap'); void hm.offsetWidth; hm.classList.add('tap'); fxForgeTap(); }
 // 1회 강화. 최대 단계이거나 골드 부족이면 무시. UI.forgeBusy 로 잠근 채
 // 망치질 3번(150ms 간격) 연출 → core.enhanceTry(성공 판정·비용 차감·저장) → 결과를 기록·배너·이펙트로 표시 → 잠금 해제
 export async function forgeOnce() {
   if (UI.forgeBusy) return; const k = S.forgeTarget, e = S.hero[k], info = enhanceInfo(e);
   if (isMaxed(e) || (!S.hero.tickets && S.hero.gold < info.cost)) return;
   UI.forgeBusy = true; refresh();
-  for (const t of ['🔨 땅!', '🔨 땅! 땅!', '🔥 땅! 땅! 땅!']) { setBanner(t, 'tapping'); hammerTap(); await wait(150); }
+  for (const t of ['🔨 땅!', '🔨 땅! 땅!', '🔥 땅! 땅! 땅!']) { setBanner(t, 'tapping'); fxForgeTap(); await wait(150); }
   const r = enhanceTry(k);
   if (r.ok) { ticker('var(--green)', '✨ [성공]', `${r.status} 달성! (${r.ticket ? '🎫 -1장' : '-' + fmt(r.cost) + 'G'})`); setBanner(`✨ 땅땅땅! 강화 성공! → ${r.status}`, 'success'); fxForgeSuccess(false); FX.shake('forge-altar', 180, 6); }
   else { ticker('var(--red)', '💥 [실패]', `단계 유지 · 보정 +${r.gain}% (누적 +${r.pity}%)`); setBanner(`💥 깡... 강화 실패! (장인의 기운 +${r.gain}% 누적)`, 'fail'); fxForgeFail(false); FX.shake('forge-altar', 140, 4); }
@@ -118,7 +116,7 @@ export async function forgeAuto() {
   UI.forgeBusy = true; refresh();
   while (n < 60) {
     const e = S.hero[k]; if (isMaxed(e) || (!S.hero.tickets && S.hero.gold < enhanceInfo(e).cost)) break;
-    n++; setBanner(`🔨 연속 단조 중... (${n}회차) 땅! 땅! 땅!`, 'tapping'); hammerTap(); await wait(95);
+    n++; setBanner(`🔨 연속 단조 중... (${n}회차) 땅! 땅! 땅!`, 'tapping'); fxForgeTap(); await wait(95);
     const r = enhanceTry(k);
     if (r.ok) { ok++; ticker('var(--green)', `✨ [${n}회 성공]`, `→ ${r.status}`); setBanner(`✨ [${n}회차] 성공! → ${r.status}`, 'success'); fxForgeSuccess(true); }
     else { ticker('var(--red)', `💥 [${n}회 실패]`, `보정 +${r.gain}% (누적 +${r.pity}%)`); setBanner(`💥 [${n}회차] 실패! (보정 +${r.pity}%)`, 'fail'); fxForgeFail(true); }

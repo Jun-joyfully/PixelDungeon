@@ -10,6 +10,7 @@ import { chooseEvent, eventDefault } from '../engine/events.js';
 import { PD } from '../engine/pd.js';
 import { TopBar, TitleScene, MenuScene, BattleScene, ForgeScene, CharacterScene } from './Scenes.jsx';
 import ModalHost from './ModalHost.jsx';
+import Tutorial from './Tutorial.jsx';
 
 // 키보드 단축키 (원본 "===== 입력 =====" 이식)
 // 우선순위: 입력칸 포커스 → 결과 모달 → 그 밖의 모달 → 현재 화면별 키.
@@ -54,6 +55,7 @@ export default function App() {
         <TopBar /><TitleScene /><MenuScene /><BattleScene /><ForgeScene /><CharacterScene />
       </div>
       <div id="modals"><ModalHost /></div>
+      <Tutorial />
     </>
   );
 }

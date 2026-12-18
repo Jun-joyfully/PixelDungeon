@@ -20,6 +20,34 @@
 
 ---
 
+## v0.9.0 — 2026-12-17
+
+### [그래픽] 타이틀 배경을 코드로 그린 픽셀 아트로 교체
+- **파일:** `src/engine/titleArt.js`(새 파일) → `makeTitle()`, `src/engine/heroBack.js`(새 파일), `src/engine/core.js` → `drawTitleBackdrop()`, `src/styles.css` → `#scene-title`
+- **변경 전:** 단색 사각형 몇 개로 된 정적 배경.
+- **변경 후:** 픽셀마다 광선을 쏴서 그린 석조 복도 → 내려가는 계단 → 초록빛 철창 아치. 벽 횃불·랜턴이 일렁이고(초당 10회 다시 그림, 타이틀이 보일 때만), 모험가 뒷모습(사용자 캐릭터 시트에서 추출, 46x72·20색)이 장면 빛을 받아 칠해짐. 비네트를 약하게 줄임.
+- **이유:** 시작 화면 분위기 개선.
+- **영향:** `Canvas`(`src/ui/common.jsx`)가 draw 함수의 반환값(정리 함수)을 effect 정리로 부르도록 바뀜. '동작 줄이기' 설정이면 정지 그림.
+
+### [그래픽] 대장간 강화 장면: 모루 위 장비 + 망치 모션
+- **파일:** `src/engine/forgeArt.js`(새 파일) → `makeForge()`, `src/engine/core.js` → `drawForgeBackdrop()`·`forgeAnchor()`·`fxForgeTap()`, `src/engine/actions.js` → `forgeOnce()`·`forgeAuto()`, `src/ui/Scenes.jsx` → `ForgeScene`, `src/styles.css` → `.altar`
+- **변경 전:** 보라 마법진 안에 장비 아이콘이 떠 있고, 🔨 이모지가 CSS 로 까딱임.
+- **변경 후:** 아치·보라 깃발·은은한 보라 횃불이 있는 석조 대장간(640x360, 그림 좌표 320x180 의 2배로 잘게), 룬 모루 위에 지금 탭의 장착 장비(검은 눕혀서, 갑옷은 세워서). 강화할 때 짧고 뭉툭한 쇠망치가 내려치고(0.15초) 주황 섬광이 장면을 밝힘, 불꽃 이펙트는 타격 지점에서. 평소 초당 12회, 타격 직후 초당 20회 다시 그림(대장간이 보일 때만, 그림 준비는 처음 보일 때 한 번).
+- **이유:** 강화 손맛·분위기 개선.
+- **영향:** `#forge-hammer`·`#forge-item-canvas`·`.magic-circle` 제거. 이펙트 기준점은 배경 그림 좌표에서 계산.
+
+### [그래픽] 검 5종 그림 새로 그림
+- **파일:** `src/engine/gearArt.js`(새 파일) → `gearSprite()`, `src/engine/dragonHead.js`(새 파일, 보스 용 스프라이트에서 뽑은 머리), `src/engine/core.js` → `drawItemIcon()`·`drawGearSword()`·`drawForgeBackdrop()`, `src/engine/forgeArt.js` → 모루 위 장비
+- **변경 전:** 32x32 아이콘을 등급 색만 바꿔 씀. 모루 위에도 그 아이콘을 3.5배로 키워 올림.
+- **변경 후:** 이름별로 코드로 그린 세로 검 그림(약 30~48x127~253, 6단계 명암·빛 번짐·반짝이). 철 단검 / 푸른 룬의 백은 롱소드 / 보라→분홍 빛 물결 플랑베르주 / 보스 용 머리가 입을 벌려 날을 문 드래곤 슬레이어 / 금 십자 가드에 시안→마젠타 빛 칼날의 엑스칼리버. 모루 위엔 1:1, 작은 아이콘은 96x96 에 45° 눕혀 부드럽게 줄여 그림.
+- **영향:** 모드 아이콘·보스 유물 무기·빈 슬롯·갑옷은 기존 아이콘 그대로. `forgeArt` 의 item 형식이 `{ kind, w, h, data, s }` 로 바뀜.
+
+### [기능] 튜토리얼
+- **파일:** `src/engine/tutorial.js`(새 파일) → `STEPS`·`TIPS`·`tutCheck()` 등, `src/ui/Tutorial.jsx`(새 파일), `src/ui/App.jsx`, `src/ui/Scenes.jsx` → `MenuBtn`(tut)·`ForgeScene`·`TitleScene`, `src/engine/core.js` → `defaultState()`·`load()`, `src/styles.css` → `.tut-card`·`.tut-glow`
+- **변경 전:** 안내 없음.
+- **변경 후:** 새 게임이면 8단계 안내(던전 입장 → 전투 → 마을 귀환 → 소환 상자 → 대장간 → 1회 강화 → 끝). 화면 위쪽 카드에 글이 나오고 눌러야 할 버튼이 반짝임. 단계는 화면 상태(현재 화면·열린 창·강화 횟수)를 보고 넘어가며 '건너뛰기' 가능. 안내가 끝나면 훈련소·스킬·도감·유물·룬·코스튬·펫·업적·레이드·퀘스트·룰렛·배속·캐릭터 정보를 처음 열 때 팁 카드 한 번. 타이틀 '📘 튜토리얼 다시 보기' 로 처음부터.
+- **영향:** 저장에 `tutorial: { step, seen, off, mark }` 추가. 튜토리얼 전에 만든 저장은 안내·팁 없이 시작(다시 보기를 누르면 켜짐).
+
 ## v0.8.1 — 2026-12-17
 
 ### [버그 수정] 전투 중 브라우저가 완전히 멈춤

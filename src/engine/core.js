@@ -1,5 +1,8 @@
 // 게임 엔진: 데이터 · 공식 · 시스템 · 픽셀 아트 · 영웅 애니메이션 · 이펙트 (원본 game.js 1~1594줄)
 import PFXLib from '../vendor/pixelfx.js';
+import { makeTitle } from './titleArt.js';
+import { makeForge, FORGE_STRIKE, FW, FH } from './forgeArt.js';
+import { gearSprite } from './gearArt.js';
 import { sfx } from './sfx.js';
 
 // 주인공 스프라이트 시트 좌표표.
@@ -313,6 +316,7 @@ function defaultState() {
     roulette: { last: '', streak: 0, extraDay: '', extraUsed: 0 }, // 일일 룰렛: 마지막 무료 회전 날짜·연속 출석·오늘 추가 회전 횟수
     quests: { daily: '', weekly: '', base: { daily: {}, weekly: {} }, claimed: {} }, // 일일·주간 퀘스트: 기간 키·시작 시점 스냅샷·수령 기록
     eventBuff: { atkPct: 0, atkFloors: 0, goldX: 1, goldFights: 0 }, // 랜덤 이벤트 버프 (축복의 샘: 공격력 %·남은 층 / 행운의 클로버: 골드 배수·남은 전투)
+    tutorial: { step: 0, seen: {}, off: false, mark: 0 }, // 튜토리얼 진행 (tutorial.js)
     stage: 1, maxStage: 1, repeatStage: null, world: 'normal', battleSpeed: 1, forgeTarget: 'sword',
     battle: { inBattle: false, isRaid: false, raidTurnsLeft: 15, monster: null, turn: 1, isPlayerTurn: true },
   };
@@ -330,6 +334,7 @@ function load() {
   try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
   const def = defaultState();
   S = d && d.hero ? { ...def, ...d, hero: { ...def.hero, ...d.hero } } : def;
+  if (d && d.hero && !d.tutorial) S.tutorial = { step: 99, seen: {}, off: true, mark: 0 }; // 튜토리얼 전부터 하던 저장: 안내 · 팁 없이
   sanitize();
 }
 // 옛/손상 저장 데이터 보정: 빠진 필드 채우기, 범위 자르기, 표에 없는 장비·스킬 제거,
@@ -1454,30 +1459,34 @@ function drawRelicIcon(cv, id) {
     case 'chronos_hourglass': box('#f5b942', 8, 4, 16, 3); box('#f5b942', 8, 25, 16, 3); R(ctx, '#2f3542', 10, 7, 12, 18); R(ctx, '#4deeea', 12, 8, 8, 5); R(ctx, '#4deeea', 15, 13, 2, 5); R(ctx, '#ff5e97', 11, 20, 10, 4); break;
   }
 }
+// 검 아이콘: gearArt 큰 그림을 96x96 에 45° 눕혀(칼끝 오른쪽 위) 줄여 그림. 줄인 그림이라 이 캔버스만 부드럽게 표시
+function drawGearSword(cv, sp) {
+  const ctx = prep(cv, 96, 96), src = document.createElement('canvas'), k = 90 / ((sp.w + sp.h) / Math.SQRT2);
+  src.width = sp.w; src.height = sp.h; src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sp.data), sp.w, sp.h), 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.translate(48, 48); ctx.rotate(Math.PI / 4); ctx.scale(k, k); ctx.drawImage(src, -sp.w / 2, -sp.h / 2);
+  cv.style.imageRendering = 'auto';
+}
 // 장비 아이콘 공통
 // 장비/스킬 아이콘 그리기 진입점. 모드 아이콘(ITEM_ICON_MOD)이 있으면 우선.
 function drawItemIcon(cv, kind, grade, name) {
+  cv.style.imageRendering = '';
   if (name && ITEM_ICON_MOD[name]) return ITEM_ICON_MOD[name](prep(cv, 32, 32));
-  if (kind === 'sword') return drawSwordIcon(cv, rankOf(grade));
+  if (kind === 'sword') { const sp = gearSprite('sword', grade); return sp ? drawGearSword(cv, sp) : drawSwordIcon(cv, rankOf(grade)); }
   if (kind === 'armor') return drawArmorIcon(cv, rankOf(grade));
   return drawSkillIcon(cv, name, grade);
 }
 
 // --- 배경 ---
+// 타이틀 배경: titleArt.js 가 계산한 그림을 찍고, 타이틀이 화면에 보일 때만 초당 10번 다시 찍어 횃불을 일렁이게 한다.
+// 돌려주는 함수는 Canvas 가 화면에서 빠질 때 부르는 정리 함수.
 function drawTitleBackdrop(cv) {
-  const ctx = prep(cv, 320, 200);
-  const g = ctx.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, '#070912'); g.addColorStop(0.55, '#151a2e'); g.addColorStop(1, '#0b0d14');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 200);
-  ctx.fillStyle = '#ffeaa7'; ctx.beginPath(); ctx.arc(245, 42, 18, 0, 7); ctx.fill();
-  ctx.fillStyle = '#151a2e'; ctx.beginPath(); ctx.arc(252, 38, 16, 0, 7); ctx.fill();
-  for (const [x, y] of [[30, 20], [75, 35], [120, 15], [180, 28], [285, 22], [50, 60]]) R(ctx, '#ffffff', x, y, 2, 2);
-  const K = '#121624';
-  R(ctx, K, 105, 65, 110, 95); R(ctx, K, 120, 42, 26, 30); R(ctx, K, 174, 42, 26, 30); R(ctx, K, 148, 28, 24, 42);
-  for (let x = 105; x < 215; x += 10) R(ctx, '#080a10', x, 62, 6, 4);
-  R(ctx, '#ff7924', 130, 52, 4, 6); R(ctx, '#ff7924', 184, 52, 4, 6); R(ctx, '#ff7924', 158, 38, 4, 7);
-  R(ctx, '#191c26', 0, 148, 320, 52);
-  for (let row = 0, y = 152; y < 200; y += 12, row++) for (let x = row % 2 ? -12 : 0; x < 320; x += 26) R(ctx, '#262b3b', x, y, 22, 8);
-  for (const x of [52, 268]) { R(ctx, '#3c4256', x - 6, 95, 12, 55); R(ctx, '#ff4757', x - 5, 84, 10, 11); R(ctx, '#fffa65', x - 3, 86, 6, 7); }
+  const W = 320, H = 180, ctx = prep(cv, W, H), frame = makeTitle(W, H), img = new ImageData(W, H);
+  const paint = () => { img.data.set(frame(performance.now() / 1000)); ctx.putImageData(img, 0, 0); };
+  paint();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const id = setInterval(() => { if (!document.hidden && cv.getClientRects().length) paint(); }, 100);
+  return () => clearInterval(id);
 }
 // 전투 배경: 보스 층은 붉은 톤, 50층 이상 일반 층은 보라 톤, 월드에 colors 가 있으면 그 색 사용
 function drawBattleBackdrop(cv, stage) {
@@ -1493,12 +1502,32 @@ function drawBattleBackdrop(cv, stage) {
   R(ctx, boss ? '#1c0b0e' : C.floor || '#161a24', 0, 128, 320, 52);
   for (let row = 0, y = 132; y < 180; y += 10, row++) for (let x = row % 2 ? -14 : 0; x < 320; x += 28) R(ctx, boss ? '#2e1217' : C.brick || '#222736', x, y, 24, 7);
 }
+// 대장간 강화 장면: forgeArt.js 그림. 모루 위엔 지금 탭의 장착 장비(바뀔 때만 다시 준비).
+// 대장간이 보일 때만 초당 12번(횃불·불씨), 망치질 직후 0.4초는 초당 20번 다시 그린다. 돌려주는 함수 = 정리.
+// 그림 준비(약 0.3초)는 대장간이 처음 보일 때 한 번 (게임 시작이 느려지지 않게).
+let forgeHitAt = -1e9; // 마지막 망치 타격 시각(ms). fxForgeTap 이 기록, 그림 루프가 읽음
 function drawForgeBackdrop(cv) {
-  const ctx = prep(cv, 320, 200);
-  R(ctx, '#0e0b14', 0, 0, 320, 200); R(ctx, '#261a24', 105, 115, 110, 55);
-  R(ctx, '#ff4757', 120, 128, 80, 26); R(ctx, '#ff9f43', 130, 132, 60, 18); R(ctx, '#ffeaa7', 142, 136, 36, 10);
-  R(ctx, '#191c26', 0, 165, 320, 35);
-  R(ctx, '#3c4256', 125, 148, 70, 10); R(ctx, '#3c4256', 138, 158, 44, 12); R(ctx, '#3c4256', 120, 170, 80, 8);
+  const ctx = prep(cv, FW, FH), img = new ImageData(FW, FH), icon = document.createElement('canvas');
+  const keyOf = () => { const e = S.hero[S.forgeTarget]; return S.forgeTarget + e.grade + e.name; };
+  // 모루 위: 검은 gearArt 그림 1:1, 그 밖(갑옷·모드 아이콘)은 32x32 아이콘을 3.5배
+  const itemOf = (k, e) => {
+    const sp = k === 'sword' && !ITEM_ICON_MOD[e.name] && gearSprite('sword', e.grade);
+    if (sp) return { kind: k, ...sp, s: 1 };
+    drawItemIcon(icon, k, e.grade, e.name); return { kind: k, w: 32, h: 32, s: 3.5, data: icon.getContext('2d').getImageData(0, 0, 32, 32).data };
+  };
+  let key = '', item = null, last = 0, frame = null;
+  const paint = (now) => {
+    frame ||= makeForge();
+    if (keyOf() !== key) { key = keyOf(); const k = S.forgeTarget, e = S.hero[k]; item = itemOf(k, e); }
+    img.data.set(frame(now / 1000, { item, strikeAge: (now - forgeHitAt) / 1000 })); ctx.putImageData(img, 0, 0); last = now;
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const id = setInterval(() => {
+    if (document.hidden || !cv.getClientRects().length) return;
+    const now = performance.now();
+    if (!frame || now - forgeHitAt < 400 || keyOf() !== key || (!still && now - last > 80)) paint(now);
+  }, 50);
+  return () => clearInterval(id);
 }
 
 // 영웅 아틀라스의 칼날 위치표 (무기 오라용): 동작별 프레임마다 [x1, y1, x2, y2] (칸 좌표)
@@ -1978,15 +2007,20 @@ function fxSkill(sk, crit) {
 // ===== 대장간 · 상자 =====
 // 대장간 이펙트 캔버스 id. forgeAnchor: 강화 중인 장비 아이콘의 가운데 약간 아래 지점
 const FFX = 'forge-fx-canvas';
-function forgeAnchor() { return FX.at(FFX, document.getElementById('forge-item-canvas'), 0.5, 0.6); }
-function fxForgeTap() { sfx('tapThud'); sfx('tap'); const a = forgeAnchor(); FX.spawn(FFX, 'anvilSparks', { x: a.x, y: a.y, count: 18 }, { speed: 1.2 }); }
+// forgeAnchor: 배경 그림 속 망치가 때리는 지점의 이펙트 캔버스 좌표 (배경은 object-fit: cover 로 가운데 기준 잘림)
+function forgeAnchor() {
+  const bg = document.getElementById('forge-bg'), s = FX.surface(FFX); if (!bg || !s) return { x: 0, y: 0 };
+  const c = s.cv.getBoundingClientRect(), r = bg.getBoundingClientRect(), k = Math.max(r.width / 320, r.height / 180);
+  return { x: (r.left + r.width / 2 + (FORGE_STRIKE[0] - 160) * k - c.left) / s.scale, y: (r.top + r.height / 2 + (FORGE_STRIKE[1] - 90) * k - c.top) / s.scale };
+}
+function fxForgeTap() { forgeHitAt = performance.now(); sfx('tapThud'); sfx('tap'); const a = forgeAnchor(); FX.spawn(FFX, 'anvilSparks', { x: a.x, y: a.y, count: 18 }, { speed: 1.2, delay: 0.05 }); }
 function fxForgeSuccess(auto) {
   sfx('success');
   const a = forgeAnchor();
-  FX.spawn(FFX, 'heal', { x: a.x, y: a.y + 30, light: 0.8 }, { speed: 1.4 });
-  if (!auto) FX.spawn(FFX, 'levelUp', { x: a.x, y: a.y + 65, text: 'SUCCESS!', light: 0.7 }, { speed: 1.5, cut: 1.6 });
+  FX.spawn(FFX, 'heal', { x: a.x, y: a.y + 10, light: 0.8 }, { speed: 1.4 });
+  if (!auto) FX.spawn(FFX, 'levelUp', { x: a.x, y: a.y - 10, text: 'SUCCESS!', light: 0.7 }, { speed: 1.5, cut: 1.6 });
 }
-function fxForgeFail(auto) { sfx('fail'); const a = forgeAnchor(); FX.spawn(FFX, 'poof', { x: a.x, y: a.y + 20 }, { speed: auto ? 1.6 : 1.1 }); }
+function fxForgeFail(auto) { sfx('fail'); const a = forgeAnchor(); FX.spawn(FFX, 'poof', { x: a.x, y: a.y }, { speed: auto ? 1.6 : 1.1 }); }
 // 상자 개봉 연출: 등급 빛기둥, 영웅 이상이면 색종이, 판매/환급이면 수집 폭발. multi: 연속 개봉 화면(위치 약간 아래)
 function fxChest(canvasId, grade, sold, multi) {
   sfx(rankOf(grade) >= 3 ? 'chestRare' : 'chest');

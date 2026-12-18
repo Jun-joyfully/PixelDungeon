@@ -17,6 +17,7 @@ import { syncBgmVolume } from '../engine/bgm.js';
 import { PD } from '../engine/pd.js';
 import { patchSeen, markPatchSeen } from '../patchnotes.js';
 import { hasClaimableQuest } from '../engine/quests.js';
+import { tutTarget, tutRestart } from '../engine/tutorial.js';
 import { QuestPeek } from './modals/QuestsModal.jsx';
 import { RouletteTab } from './modals/RouletteModal.jsx';
 import { Canvas, ItemIcon, GradeTag, OptPill, TierBadge, SetRows, gcol, swordTitle, armorTitle } from './common.jsx';
@@ -86,6 +87,7 @@ export function TitleScene() {
       <div className="title-actions">
         <button className="btn orange" onClick={() => switchScene('scene-menu')}>⚔️ 게임 시작 [Enter]</button>
         <button className="btn gold" style={{ position: 'relative' }} onClick={openPatchNotes}>📜 패치노트{!patchSeen() && <span className="red-dot">NEW</span>}</button>
+        <button className="btn cyan" onClick={() => { tutRestart(); switchScene('scene-menu'); }}>📘 튜토리얼 다시 보기</button>
         <button className="btn" onClick={reset}>🔄 데이터 초기화 (새 게임)</button>
         {PD.mods.length > 0 && <div style={{ fontSize: '.75rem', color: 'var(--sub)', textAlign: 'center' }}>🧩 모드: {PD.mods.map(m => `${m.name || m.id}${m.version ? ' v' + m.version : ''}`).join(', ')}</div>}
       </div>
@@ -127,9 +129,11 @@ function StageBar() {
     </div>
   );
 }
-// 마을 메뉴 버튼: 번호(n) + 제목(main) + 설명(sub). wide 면 두 칸 차지.
-function MenuBtn({ n, cls = '', main, sub, onClick, wide }) {
-  return <button className={`btn mbtn ${cls}${wide ? ' wide' : ''}`} onClick={onClick}><span className="num">{n}</span><span className="tx"><span>{main}</span><small>{sub}</small></span></button>;
+// 튜토리얼이 가리키는 버튼이면 반짝이 클래스
+const tutGlow = (k) => k && tutTarget() === k ? ' tut-glow' : '';
+// 마을 메뉴 버튼: 번호(n) + 제목(main) + 설명(sub). wide 면 두 칸 차지. tut: 튜토리얼 대상 이름
+function MenuBtn({ n, cls = '', main, sub, onClick, wide, tut }) {
+  return <button className={`btn mbtn ${cls}${wide ? ' wide' : ''}${tutGlow(tut)}`} onClick={onClick}><span className="num">{n}</span><span className="tx"><span>{main}</span><small>{sub}</small></span></button>;
 }
 // 마을(메인 메뉴) 화면: 왼쪽 영웅 카드(장비·주요 스탯), 오른쪽 층 선택 + 기능 버튼 모음.
 // 버튼은 대부분 openModal(id) 로 모달을 열거나, 전투 시작/대장간/캐릭터 화면으로 이동한다.
@@ -160,11 +164,11 @@ export function MenuScene() {
           <div className="banner"><span>🏰 마을 광장 (MAIN MENU)</span><span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><small>[Enter] 던전 입장 · [ESC] 타이틀</small><button className="btn mini purple" onClick={() => openModal('mods')}>🧩 모드 ({PD.mods.length})</button></span></div>
           <StageBar />
           <div className="menu-grid">
-            <MenuBtn n={1} cls="orange" wide main="⚔️ 던전 입장 [Enter]" sub={`Stage ${s} - ${desc}${s >= 50 ? ` · 심연각성 Lv.${m}` : ''}${s < S.maxStage ? ' · 🔁 반복사냥 (골드 80%)' : ''}`} onClick={startBattle} />
+            <MenuBtn n={1} cls="orange" wide tut="dungeon" main="⚔️ 던전 입장 [Enter]" sub={`Stage ${s} - ${desc}${s >= 50 ? ` · 심연각성 Lv.${m}` : ''}${s < S.maxStage ? ' · 🔁 반복사냥 (골드 80%)' : ''}`} onClick={startBattle} />
             <MenuBtn n="📋" cls="blue" wide main={<>📋 일일 · 주간 퀘스트{hasClaimableQuest() && <span className="red-dot">!</span>}</>} sub="처치 · 강화 · 최고층 · 레이드 임무로 열쇠/강화권/조각 획득" onClick={() => openModal('quests')} />
             <MenuBtn n="★" cls="bronze" wide main="💪 영웅 훈련소 (골드로 7대 스탯 영구 강화)" sub="공격력 · 방어력 · 드랍률 · 치확 · 치피 · 최대체력 · 보스피해(최대 Lv.1000)" onClick={() => openModal('stats')} />
-            <MenuBtn n={2} cls="gold" main="📦 소환 상자 (검 · 방어구 · 스킬)" sub={`상자 Lv.${S.chestLevel}/10 · 보유 열쇠 🗝️${fmt(h.keys)}`} onClick={() => openModal('chest')} />
-            <MenuBtn n={3} main="🔨 초월 대장간 (검 · 방어구)" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge()} />
+            <MenuBtn n={2} cls="gold" tut="chest" main="📦 소환 상자 (검 · 방어구 · 스킬)" sub={`상자 Lv.${S.chestLevel}/10 · 보유 열쇠 🗝️${fmt(h.keys)}`} onClick={() => openModal('chest')} />
+            <MenuBtn n={3} tut="forge" main="🔨 초월 대장간 (검 · 방어구)" sub="+10강 & 별 초월 & 전설/신화 승급 & 무지개별" onClick={() => goForge()} />
             <MenuBtn n={4} cls="teal" main="📜 캐릭터 정보" sub="장비 & 룬 & 상세 스탯" onClick={() => switchScene('scene-character')} />
             <MenuBtn n={5} cls="purple" main="⚡ 스킬 장착 & 옵션 재조정" sub={`장착 ${h.equippedSkills.length}/4 · ${h.autoCast ? '자동 시전 (AUTO)' : '수동 선택 (MANUAL)'}`} onClick={() => openModal('skills')} />
             <MenuBtn n={6} cls="indigo" main="📖 모험가 도감 & 수집 보상" sub={`수집 ${codexCount()}/${codexTotal()} (${Math.floor(codexCount() / codexTotal() * 100)}%) · 구간별 보상`} onClick={() => openModal('codex')} />
@@ -255,7 +259,7 @@ export function BattleScene() {
 }
 
 // ----- 대장간 -----
-// 대장간 화면: 왼쪽 제단(장비 아이콘·별 배지·안내 문구·기록), 오른쪽 강화 정보와 버튼.
+// 대장간 화면: 왼쪽 제단(배경 그림 = 모루 위 장비·망치, 위에 제목·별 배지, 아래에 안내 문구·기록), 오른쪽 강화 정보와 버튼.
 // k = 강화 대상('sword' | 'armor'), nxt = 한 단계 올렸을 때의 보너스
 //   (복사본에 stepUp 을 적용해 미리 계산하므로 실제 장비는 바뀌지 않는다).
 // 버튼은 상태에 따라 하나만: 승급 가능 → 무료 승급, 무지개 각성 가능 → 각성, 그 외 → 1회/연속 강화.
@@ -272,10 +276,9 @@ export function ForgeScene() {
         <div className="altar" id="forge-altar">
           <Canvas className="bg" id="forge-bg" draw={drawForgeBackdrop} deps={[]} />
           <canvas className="fx" id="forge-fx-canvas" />
-          <div className="hammer" id="forge-hammer">🔨</div>
-          <div className="magic-circle"><ItemIcon id="forge-item-canvas" kind={k} grade={e.grade} name={e.name} /></div>
           <div className="forge-title"><span style={{ color: gcol(e.grade) }}>{k === 'sword' ? swordTitle(e) : armorTitle(e)} {enhanceStatus(e)}</span></div>
           <div className="star-badge">{starBadge(e)}</div>
+          <div className="forge-gap" />
           <div className={`live-banner${UI.banner.cls ? ' ' + UI.banner.cls : ''}`}>{UI.banner.text}</div>
           <div className="ticker">{UI.ticker.map(t => <div key={t.id}><span style={{ color: t.color }}>{t.tag}</span> {t.text}</div>)}</div>
         </div>
@@ -296,7 +299,7 @@ export function ForgeScene() {
           {canRankUp(e) ? <button className="btn gold full" style={{ padding: 14, fontSize: '1rem' }} onClick={() => forgeRankUp(k)}>👑 {rankUpTarget(e)} 등급으로 무료 승급하기 (0G)</button>
             : canInfuseRainbow(e) ? <button className="btn rainbow full" style={{ padding: 14, fontSize: '1rem' }} onClick={() => forgeRainbow(k)}>🌟 큰 무지개별 완성 각성! (무지개별 조각 5개 소모 / 보유: {S.hero.rainbowShards || 0}개)</button>
               : <>
-                <button className="btn orange full" style={{ padding: 14 }} disabled={dis} onClick={forgeOnce}>🔨 1회 강화 시도</button>
+                <button className={`btn orange full${tutGlow('enhance')}`} style={{ padding: 14 }} disabled={dis} onClick={forgeOnce}>🔨 1회 강화 시도</button>
                 <button className="btn gold full" disabled={dis} onClick={forgeAuto}>⚡ 최대 단계까지 연속 강화</button>
               </>}
           <button className="btn full" onClick={() => switchScene('scene-menu')}>🏠 마을로 돌아가기 [ESC]</button>

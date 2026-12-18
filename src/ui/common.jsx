@@ -16,7 +16,8 @@ export const armorTitle = (e) => `${EQUIP[e.grade].aTitle} (${e.name})`;
 // 캔버스에 그리는 함수: deps 를 주면 그 값이 바뀔 때만, 안 주면 매 렌더 다시 그린다
 export function Canvas({ draw, deps, ...rest }) {
   const ref = useRef(null);
-  useEffect(() => { if (ref.current) draw(ref.current); }, deps);
+  // draw 가 함수를 돌려주면(애니메이션 등) 화면에서 빠질 때 정리 함수로 부른다
+  useEffect(() => { const r = ref.current && draw(ref.current); return typeof r === 'function' ? r : undefined; }, deps);
   return <canvas ref={ref} {...rest} />;
 }
 // 장비 아이콘 캔버스. 종류·등급·이름이 바뀔 때만 다시 그린다.
