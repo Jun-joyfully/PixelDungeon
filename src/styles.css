@@ -407,9 +407,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 
 /* 튜토리얼: 화면 아래 안내 카드(위쪽, 모달 위) + 가리키는 버튼 반짝임 */
 .tut-card { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 300; width: min(560px, calc(100vw - 24px)); background: #12151e; border: 4px solid var(--cyan); box-shadow: inset 0 0 0 2px #000, 0 10px 30px rgba(0,0,0,.85); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; animation: pop .16s steps(3); }
-.tut-head { color: var(--cyan); font-weight: bold; font-size: .8rem; }
+.tut-head { color: var(--cyan); font-weight: bold; font-size: .8rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tut-text { font-size: .86rem; line-height: 1.5; }
-.tut-btns { display: flex; justify-content: flex-end; gap: 6px; }
 .tut-glow { animation: tut-glow 1s steps(4) infinite; position: relative; z-index: 2; }
 @keyframes tut-glow { 0%, 100% { box-shadow: 0 0 0 3px var(--cyan); } 50% { box-shadow: 0 0 0 3px var(--cyan-b), 0 0 18px var(--cyan); } }
+@media (max-width: 580px) { .tut-card { padding: 6px 10px; gap: 4px; border-width: 3px; } .tut-text { font-size: .76rem; line-height: 1.4; } }
 @media (prefers-reduced-motion: reduce) { .tut-glow { animation: none; box-shadow: 0 0 0 3px var(--cyan); } }
