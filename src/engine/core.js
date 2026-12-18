@@ -1359,6 +1359,9 @@ const SWORD_STYLE = [
 ];
 // rank 0(없음) 이면 빈 슬롯 외곽선만 그린다.
 function drawSwordIcon(cv, rank) {
+  // 보스 유물 무기(6): gearArt PNG 그림이 있으면 일반 검 아이콘처럼 45° 눕혀 그림
+  if (rank === 6) { const sp = gearSprite('sword', '보스'); if (sp) return drawGearSword(cv, sp); }
+  cv.style.imageRendering = '';
   const ctx = prep(cv, 32, 32), O = '#0b0c10';
   if (!rank) { ctx.strokeStyle = '#2f3542'; ctx.lineWidth = 1; ctx.strokeRect(14.5, 3.5, 3, 18); ctx.strokeRect(9.5, 21.5, 13, 2); ctx.strokeRect(14.5, 24.5, 3, 5); return; }
   const s = SWORD_STYLE[Math.min(6, rank)], bw = s.w, bx = 16 - Math.ceil(bw / 2);
@@ -1406,6 +1409,9 @@ const ARMOR_PAL = [null,
   { O: '#050607', s: '#1e272e', m: '#485460', h: '#ff4757', g: '#f5b942' }];
 function drawArmorIcon(cv, rank) {
   const ctx = prep(cv, 32, 32);
+  // 일반~신화(1~5): gearArt 갑옷 PNG(약 26x26)를 32x32 가운데에 1:1 로 찍음. 없으면 아래 기존 아이콘
+  const sp = rank >= 1 && rank <= 5 && gearSprite('armor', GRADES[rank - 1]);
+  if (sp) { ctx.putImageData(new ImageData(new Uint8ClampedArray(sp.data), sp.w, sp.h), (32 - sp.w) >> 1, (32 - sp.h) >> 1); return; }
   if (!rank) { grid(ctx, ARMOR_ROWS, { O: '#2f3542' }, 4, 8); return; }
   grid(ctx, ARMOR_ROWS, ARMOR_PAL[Math.min(6, rank)], 4, 8);
   if (rank >= 4) { const h = ARMOR_PAL[Math.min(6, rank)].h; R(ctx, h, 7, 11, 1, 3); R(ctx, h, 24, 11, 1, 3); }
@@ -1509,10 +1515,10 @@ let forgeHitAt = -1e9; // 마지막 망치 타격 시각(ms). fxForgeTap 이 기
 function drawForgeBackdrop(cv) {
   const ctx = prep(cv, FW, FH), img = new ImageData(FW, FH), icon = document.createElement('canvas');
   const keyOf = () => { const e = S.hero[S.forgeTarget]; return S.forgeTarget + e.grade + e.name; };
-  // 모루 위: 검은 gearArt 그림 1:1, 그 밖(갑옷·모드 아이콘)은 32x32 아이콘을 3.5배
+  // 모루 위: 검은 gearArt 그림 1:1, 갑옷은 gearArt PNG 를 4배, 그 밖(모드 아이콘 등)은 32x32 아이콘을 3.5배
   const itemOf = (k, e) => {
-    const sp = k === 'sword' && !ITEM_ICON_MOD[e.name] && gearSprite('sword', e.grade);
-    if (sp) return { kind: k, ...sp, s: 1 };
+    const sp = !ITEM_ICON_MOD[e.name] && gearSprite(k, e.grade);
+    if (sp) return { kind: k, ...sp, s: k === 'sword' ? 1 : 4 };
     drawItemIcon(icon, k, e.grade, e.name); return { kind: k, w: 32, h: 32, s: 3.5, data: icon.getContext('2d').getImageData(0, 0, 32, 32).data };
   };
   let key = '', item = null, last = 0, frame = null;

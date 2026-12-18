@@ -5,10 +5,12 @@ import './styles.css';
 import { load } from './engine/core.js';
 import { refresh } from './engine/store.js';
 import { loadAllMods } from './engine/pd.js';
+import { loadGearArt } from './engine/gearArt.js';
 import App from './ui/App.jsx';
 
 // 모드 setup 은 저장 데이터를 읽기 전에 실행되어야 한다 (원본과 같은 순서)
 await loadAllMods();
+await loadGearArt(); // 검 PNG 그림 미리 읽기 (아이콘·모루가 처음부터 새 그림으로 그려지게)
 load();    // localStorage 의 저장 데이터를 S 에 채움 (core.js)
 refresh(); // 최대 HP 등 파생 값 맞추기 (아직 구독자는 없음)
 createRoot(document.getElementById('root')).render(<App />);

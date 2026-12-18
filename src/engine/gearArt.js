@@ -1,5 +1,6 @@
 // 검 큰 그림 5종을 코드로 그리는 절차적 도트. 순수 함수라 Node 에서도 돈다.
-// gearSprite(kind, grade) → { w, h, data: Uint8ClampedArray RGBA } (등급별 1회 생성 후 캐시). 갑옷은 아직 없어 null
+// gearSprite(kind, grade) → { w, h, data: Uint8ClampedArray RGBA } (등급별 1회 생성 후 캐시). 갑옷은 PNG 만 (없으면 null)
+// 일반·희귀·영웅·신화·보스(6)는 PNG 그림이 먼저 (loadGearArt). 코드 그림은 PNG 를 못 읽었을 때의 대체
 // 검 56x256(드래곤 슬레이어 120 폭) 캔버스에 그린 뒤 여백을 잘라 냄. 모양은 함수, 명암은 법선·빛(오른쪽 위) → 6단 색.
 import { hash, noise, clamp, mix } from './titleArt.js';
 import { DRAGON_HEAD, DRAGON_HEAD_PAL } from './dragonHead.js';
@@ -323,11 +324,42 @@ const SWORDS = {
 };
 
 const cache = {};
-const RANK = { '일반': 1, '희귀': 2, '영웅': 3, '전설': 4, '신화': 5 };
+const RANK = { '일반': 1, '희귀': 2, '영웅': 3, '전설': 4, '신화': 5, '보스': 6 };
 // 빈 여백을 잘라 낸 그림 { w, h, data }. 이름(등급)별 1회 생성 후 캐시
+// PNG 그림(loadGearArt 로 미리 읽음)이 있으면 그것을 쓰고, 없으면 위의 코드 그림. 6 = 보스 유물 무기(PNG 전용)
 export function gearSprite(kind, grade) {
-  const r = RANK[grade]; if (!r || kind !== 'sword') return null;
+  const r = RANK[grade]; if (!r) return null;
+  if (kind === 'armor') return ARMOR_PNG[r] || null; // 갑옷은 PNG 전용 (없으면 core.js 의 32x32 아이콘)
+  if (kind !== 'sword') return null;
+  if (PNG[r]) return PNG[r];
+  if (!SWORDS[r]) return null;
   return cache[kind + r] ||= crop(SWORDS[r]());
+}
+
+// --- PNG 검 그림 (Ludo.ai 원본 → artwork/gear/, 1칸=1픽셀로 줄인 것 → public/assets/gear/) ---
+// 전설(4)은 PNG 없이 코드 그림(용이 칼날을 무는 드래곤 슬레이어)을 그대로 쓴다.
+const PNG_RANKS = [1, 2, 3, 5, 6];
+const PNG = {};
+// 갑옷 PNG (Ludo.ai, armor_ref 그림체 → 1칸=1픽셀, 약 26x26). 1~5 = 일반~신화
+const ARMOR_RANKS = [1, 2, 3, 4, 5];
+const ARMOR_PNG = {};
+// main.jsx 가 첫 화면을 그리기 전에 await. 실패한 그림은 조용히 건너뛰어 코드 그림으로 돌아간다. Node 에서는 아무것도 안 함
+export async function loadGearArt() {
+  if (typeof Image === 'undefined' || typeof document === 'undefined') return;
+  const read = async (url) => {
+    const img = new Image(); img.src = url; await img.decode();
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0);
+    return crop({ w: img.width, h: img.height, data: ctx.getImageData(0, 0, img.width, img.height).data });
+  };
+  await Promise.all([
+    ...PNG_RANKS.map(async (r) => {
+      try { PNG[r] = await read(`assets/gear/sword_${r}.png`); } catch (e) { console.warn('[gearArt] 검 그림을 못 읽어 코드 그림을 씁니다:', r, e); }
+    }),
+    ...ARMOR_RANKS.map(async (r) => {
+      try { ARMOR_PNG[r] = await read(`assets/gear/armor_${r}.png`); } catch (e) { console.warn('[gearArt] 갑옷 그림을 못 읽어 기존 아이콘을 씁니다:', r, e); }
+    }),
+  ]);
 }
 function crop({ w, h, data }) {
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
